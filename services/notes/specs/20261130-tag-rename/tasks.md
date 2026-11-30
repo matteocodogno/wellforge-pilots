@@ -6,7 +6,7 @@ synced: 2026-11-30
 
 # Tasks: Rename a tag across all notes
 
-- [ ] T1: Add `NoteStore.renameTag(from, to)` with unit tests (backend) — refs: US-1, US-2, US-3, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.1, AC-2.2, AC-3.4 — deps: none
+- [x] T1: Add `NoteStore.renameTag(from, to)` with unit tests (backend) — refs: US-1, US-2, US-3, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.1, AC-2.2, AC-3.4 — deps: none
   - touch: `services/notes/src/notes.ts`, `services/notes/test/notes.test.ts`
   - done when: `describe("renameTag")` in `test/notes.test.ts` covers the unit rows of the plan's AC→test mapping (AC-1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 3.4 — incl. the `toBe` same-array check on untouched notes and the R1 guard), each written red first; `mise exec -- pnpm test`, `pnpm lint`, `pnpm typecheck` green.
 - [ ] T2: Add `POST /tags/:from/rename` route with API tests and README entry (backend) — refs: US-1, US-2, US-3, US-4, AC-1.1…AC-1.5, AC-2.1, AC-2.2, AC-3.1…AC-3.4, AC-4.1…AC-4.5 — deps: T1
