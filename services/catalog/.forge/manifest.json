@@ -1,6 +1,6 @@
 {
   "template": "spring-kotlin-react",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "answers": {
     "project_name": "Catalog",
     "project_slug": "catalog",
