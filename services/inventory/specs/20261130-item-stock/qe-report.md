@@ -1,5 +1,7 @@
 ## QE verdict: BLOCKED (advisory mode, rigor mvp — coverage advisory)        (measured at 394b7cf)
 
+Re-run note (2026-11-30, rigor mvp, the two BLOCKED rows only): still BLOCKED. The user supplied CI evidence (run 46479018130 on 578e8ba, workflow `.github/workflows/quality-inventory.yml`, jobs "security floor (secrets) · inventory / secret scan (betterleaks)", "service (Python) · inventory / quality" with semgrep, mutation, all reported green). I could not verify it. `gh auth status`, `gh run view 46479018130 --json ...` and a Read of the workflow file at the repo root were each refused by the permission layer, so I saw neither the run's head SHA, the job conclusions, the step names, nor the workflow definition. I did not work around the refusal. A reported-green run I cannot inspect is not an executed check, and the security floor is never advisory. Both rows flip to PASS once the evidence is checked (needs: `gh run view 46479018130 --json jobs,headSha,conclusion,url`, `gh run view 46479018130 --log`, and read access to `.github/workflows/quality-inventory.yml`). Nothing else was re-run; every other row stands as measured at 394b7cf.
+
 Blocked first: the secret scan and SAST could not run here (gitleaks, semgrep, bandit and trufflehog are not installed; the repo has no `.github/workflows` to show what CI runs). Both are blocking rows at mvp and the security floor is never advisory. No row is red. Re-run QE for these two rows once a scanner is installed.
 
 | Check | Threshold | Actual | Result |
