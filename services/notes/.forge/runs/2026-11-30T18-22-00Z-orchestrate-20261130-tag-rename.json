@@ -1,0 +1,34 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": "2.74.0",
+  "run_id": "2026-11-30T18-22-00Z-orchestrate-20261130-tag-rename",
+  "command": "orchestrate",
+  "feature": "20261130-tag-rename",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "started": "2026-11-30T18:22:00Z",
+  "finished": "2026-11-30T18:28:44Z",
+  "agents": [
+    { "agent": "quality-engineer", "outcome": "PASS", "commits": ["ac92601"], "note": "re-run of the 3 BLOCKED rows: mutation 95.0% on changed lines (38/40; 2 accepted, pre-existing DELETE line); CI run 46483430031 @74a3b79 success incl. secret scan (betterleaks), Semgrep SAST 0 findings, quality-node production gate" },
+    { "agent": "evaluator", "outcome": "PASS", "score": 87, "commits": ["368b999"], "note": "rubric default-v4; no dimension below floor" }
+  ],
+  "drift_events": [],
+  "env_faults": [
+    { "agent": "quality-engineer", "class": "toolchain", "detail": "run-mutation.sh failed with `pnpm: command not found`", "resolved_by": "same script and args under `mise exec --`" },
+    { "agent": "evaluator", "class": "tool permission", "detail": "live server probe denied", "resolved_by": "relied on in-process supertest + CI run" }
+  ],
+  "verdicts": { "qe": "PASS", "security": "PASS", "eval": "PASS" },
+  "security": {
+    "matched_rules": ["always_at_tier:production"],
+    "dispatched": true,
+    "notes": [
+      "carried from run 2026-11-30T18-04-00Z: owasp-reviewer PASS, 0 critical/high/medium, 3 low (A09 no audit log; A04 unbounded `to`; whitespace nit src/app.ts:62)",
+      "no security-relevant change since that review (46419af is CI + .gitignore only)"
+    ]
+  },
+  "result": "completed",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
