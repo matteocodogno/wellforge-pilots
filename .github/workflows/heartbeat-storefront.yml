@@ -1,0 +1,59 @@
+name: heartbeat · storefront
+
+# Scheduled "heartbeat" (WellForge Phase 14a) — re-runs the stack quality gate on a cadence
+# to catch what PR-time gates cannot: CVEs newly disclosed against already-merged code (the
+# advisory DB moves without a commit) and updated SAST rules. Findings are triaged into ONE
+# deduplicated tracking issue by the reusable heartbeat-report workflow.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  backend:
+    name: backend (Node)
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/backend
+      rigor: production
+      # Integration tests get the same Postgres the project already runs locally. Add more
+      # services (mailhog, redis, minio) to docker-compose.yml and CI picks them up — the
+      # shared gate needs no change, because it starts YOUR compose file.
+      compose-file: services/storefront/docker-compose.yml
+      # backend/src/config/env.ts parses DATABASE_URL at import time, so tests need it set
+      # even when they never touch the database. This file matches docker-compose.yml.
+      env-file: services/storefront/backend/.env.example
+      # Once the project has migrations, uncomment so integration tests meet a real schema:
+      # pretest-command: pnpm db:migrate
+
+  frontend:
+    name: frontend (Node)
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/frontend
+      rigor: production
+
+  report:
+    name: triage findings
+    needs: [backend, frontend]
+    if: always()
+    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v20
+    with:
+      failed: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  # Pillar 6 lifecycle: has this project fallen behind its template? Files a separate
+  # deduplicated "N releases behind → /wellforge:upgrade" issue; closes it when caught up.
+  template-drift:
+    name: template drift
+    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v20
+    with:
+      manifest-path: services/storefront/.forge/manifest.json

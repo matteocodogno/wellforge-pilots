@@ -1,0 +1,23 @@
+{
+  "git": {
+    "commitMessage": "chore(release): storefront v${version}",
+    "tagName": "storefront-v${version}",
+    "tagMatch": "storefront-v*",
+    "tagAnnotation": "Release storefront v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false },
+  "github": { "release": true, "releaseName": "storefront v${version}" },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "storefront-v",
+      "gitRawCommitsOpts": { "path": "." }
+    },
+    "@release-it/bumper": {
+      "out": ["backend/package.json", "frontend/package.json"]
+    }
+  }
+}

@@ -1,0 +1,144 @@
+name: Quality · storefront
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Tier-independent gates ──────────────────────────────────────────────────────────
+  # These three run at EVERY rigor tier, and the reason is the same for all of them: none
+  # can be repaired after the fact. A merge commit and a non-conventional message can only
+  # be fixed by rewriting published history; a leaked credential can only be rotated, never
+  # unpublished. Tiers trade off how much ceremony a CHANGE carries, never whether the
+  # repository stays recoverable.
+  #
+  # They used to sit inside the rigor branch, which made them each other's blind spot:
+  # security-floor ran only at `spike`, commit-lint only at `mvp`/`production`. An mvp
+  # project — the default — had no secret scan in CI at all.
+  linear-history:
+    name: linear history (no merge commits) · storefront
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v20
+
+  commits:
+    name: commit messages (Conventional Commits) · storefront
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+
+  security-floor:
+    name: security floor (secrets) · storefront
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+
+  # ── Did this push touch the project? ─────────────────────────────────────────────────
+  # This repository holds several projects (repo_path: services/storefront). The project's gates
+  # run only when something under its directory, or this workflow file, changed; the three
+  # tier-independent gates above run on every push regardless. No usable base (a new branch,
+  # a force-push, an unknown sha) means "run": a doubt runs the gates, it never skips them.
+  changes:
+    name: changes in services/storefront
+    runs-on: ubuntu-latest
+    outputs:
+      project: ${{ steps.diff.outputs.project }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PROJECT: services/storefront
+          WORKFLOW: .github/workflows/quality-storefront.yml
+        run: |
+          base=""
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || base="$BEFORE" ;;
+          esac
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "no usable base (${base:-none}) — running the project's gates"
+            echo "project=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$base" HEAD -- "$PROJECT" "$WORKFLOW" | grep -q .; then
+            echo "project=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "nothing under $PROJECT changed — the project's gates are skipped"
+            echo "project=false" >> "$GITHUB_OUTPUT"
+          fi
+  backend:
+    name: Backend quality · storefront
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/backend
+      rigor: production
+      # Integration tests get the same Postgres the project already runs locally. Add more
+      # services (mailhog, redis, minio) to docker-compose.yml and CI picks them up — the
+      # shared gate needs no change, because it starts YOUR compose file.
+      compose-file: services/storefront/docker-compose.yml
+      # backend/src/config/env.ts parses DATABASE_URL at import time, so tests need it set
+      # even when they never touch the database. This file matches docker-compose.yml.
+      env-file: services/storefront/backend/.env.example
+      # Once the project has migrations, uncomment so integration tests meet a real schema:
+      # pretest-command: pnpm db:migrate
+
+  frontend:
+    name: Frontend quality · storefront
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/frontend
+      rigor: production
+
+  # ── Since gates-v16: mutation testing and the UI-slop check ────────────────────────
+  # Rendered only when gates_ref is gates-v16 or later: an older tag does not contain these
+  # workflows, and calling one would fail CI. `/wellforge:upgrade` raises the pin.
+  #
+  # Mutation testing: at rigor production the score on the lines a PR added or modified
+  # must reach the central threshold; mvp is advisory. To lower the floor for this project
+  # while the tests catch up, add `mutation-score-baseline: <n>` under `with:` — raise-only.
+  backend-mutation:
+    name: backend mutation testing · storefront
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/backend
+      rigor: production
+      env-file: services/storefront/backend/.env.example
+
+  frontend-mutation:
+    name: frontend mutation testing · storefront
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/frontend
+      rigor: production
+
+  # Advisory at every tier: annotations on the PR, never a red build.
+  ui-slop:
+    name: UI slop check (advisory) · storefront
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/ui-slop.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/storefront/frontend
