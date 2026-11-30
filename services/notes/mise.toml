@@ -1,0 +1,6 @@
+# Toolchain for the WellForge quality gate and for local work. Pins what the project already
+# used when it was adopted: Node 22 (the version it was developed on) and the pnpm version
+# package.json's `packageManager` names.
+[tools]
+node = "22"
+pnpm = "10.4.1"
