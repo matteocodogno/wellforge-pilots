@@ -1,0 +1,11 @@
+--liquibase formatted sql
+-- H2-compatible mirror of 001-init-postgres.sql for jOOQ codegen.
+-- Example:
+--
+-- --changeset catalog:001-create-example dbms:h2
+-- CREATE TABLE example (
+--     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+--     name VARCHAR(255) NOT NULL,
+--     created_at TIMESTAMP NOT NULL DEFAULT NOW()
+-- );
+-- --rollback DROP TABLE example;

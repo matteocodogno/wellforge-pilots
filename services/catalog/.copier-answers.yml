@@ -1,0 +1,17 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY.
+_commit: v0.18.0
+_src_path: https://github.com/matteocodogno/wellforge.git
+base_package: com.example.catalog
+ci: github
+db: postgres
+description: A WellForge full-stack service.
+gates_ref: gates-v20
+gates_repo: matteocodogno/wellforge
+heartbeat: true
+heartbeat_cron: 0 6 * * 1
+preset: spring-kotlin-react
+project_name: Catalog
+project_slug: catalog
+repo_path: services/catalog
+rigor: production
+

@@ -1,0 +1,9 @@
+# Specs
+
+Feature work in Catalog follows the **spec-driven workflow** from the wellforge plugin.
+Each feature gets a folder here (`specs/<feature>/`) holding its spec, plan, and task breakdown,
+authored and executed via the plugin commands:
+
+`/wellforge:spec` → `/wellforge:plan` → `/wellforge:tasks` → `/wellforge:orchestrate`
+
+Keep specs in version control alongside the code they describe.

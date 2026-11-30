@@ -1,0 +1,74 @@
+# Catalog
+
+A WellForge full-stack service.
+
+A WellForge full-stack monorepo: Spring Boot 4 Kotlin backend + React TypeScript Vite frontend.
+
+## Quickstart
+
+```bash
+# One-time: install the Maven plugin for mise
+mise plugin install maven https://github.com/mise-plugins/mise-maven
+
+mise trust          # trust this repo's mise.toml (once)
+mise install        # install pinned tools (Java, Node, Maven, pnpm)
+mise run install    # resolve backend + frontend dependencies
+mise run dev        # start backend + frontend
+```
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `backend/` | Spring Boot 4 + Kotlin service (jOOQ, Liquibase, Spring Modulith) |
+| `frontend/` | React + TypeScript + Vite app (Mantine, TanStack, Effect TS) |
+| `specs/` | Spec-driven feature work (see `specs/README.md`) |
+| `mise.toml` | Pinned tools + root aggregate tasks |
+| `docker-compose.yml` | Local PostgreSQL for the backend |
+| `AGENTS.md` | Project context for AI agents (CLAUDE.md imports it for Claude Code) |
+
+## Commands
+
+| Command | Action |
+|---|---|
+| `mise run install` | Install all dependencies |
+| `mise run build` | Build backend + frontend |
+| `mise run test` | Run all tests |
+| `mise run lint` | Lint all services |
+| `mise run dev` | Start everything in dev mode |
+
+Single-service tasks: `mise run backend:<task>` / `mise run frontend:<task>`.
+
+
+## Your database is per-checkout
+
+Two git worktrees of this repo do **not** share a database. The name, the published port and
+the compose project are derived from the checkout's own path, so a second worktree cannot
+drop or migrate the database the first one is testing against:
+
+```bash
+mise run wt:info      # what THIS checkout resolved: database, port, compose project
+```
+
+| | primary checkout | a linked worktree |
+|---|---|---|
+| database | `catalog` | `catalog_wt<hash>` |
+| host port | `5432` | `5432 + (hash mod 1000)` |
+| compose project | `catalog` | `catalog_wt<hash>` |
+
+Your main checkout keeps the plain name and port 5432, so nothing you already have changes.
+
+- `mise run db:guard` refuses to act on a database that is not this checkout's, and runs
+  automatically before `dev`, `test` and every migration task. If it refuses, something is
+  pointing this checkout at another one's database — that is a real finding.
+- **Integration tests never touch it.** `mise run backend:test:integration` starts a
+  throwaway PostgreSQL (Testcontainers, needs Docker); the default `mise run test` needs no
+  Docker at all.
+- **If port 5432 is already taken on your machine**, set `WF_DB_BASE_PORT` in
+  `.mise.local.toml` — it is machine-local, which is why it is not a project setting.
+- Run `mise trust` once in each new worktree. An untrusted config resolves these values to
+  nothing, which silently puts every checkout back on one database.
+
+
+
+See [AGENTS.md](./AGENTS.md) for the full stack reference and conventions.

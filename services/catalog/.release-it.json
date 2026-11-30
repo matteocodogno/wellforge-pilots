@@ -1,0 +1,26 @@
+{
+  "git": {
+    "commitMessage": "chore(release): catalog v${version}",
+    "tagName": "catalog-v${version}",
+    "tagMatch": "catalog-v*",
+    "tagAnnotation": "Release catalog v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false },
+  "github": { "release": true, "releaseName": "catalog v${version}" },
+  "hooks": {
+    "after:bump": "mise exec -- mvn -q -f backend/pom.xml versions:set -DnewVersion=${version} -DgenerateBackupPoms=false"
+  },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "catalog-v",
+      "gitRawCommitsOpts": { "path": "." }
+    },
+    "@release-it/bumper": {
+      "out": ["frontend/package.json"]
+    }
+  }
+}
