@@ -1,0 +1,26 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": null,
+  "run_id": "2026-11-30T18-02-56Z-orchestrate-20261130-item-stock",
+  "command": "orchestrate",
+  "feature": "20261130-item-stock",
+  "rigor": "mvp",
+  "rigor_recorded": null,
+  "started": "2026-11-30T18:00:30Z",
+  "finished": "2026-11-30T18:02:56Z",
+  "agents": [
+    { "agent": "quality-engineer", "outcome": "PASS", "commits": ["9cad2ef"], "note": "blocked rows re-judged from CI run 46479623840 on e11f232 (read via gh): betterleaks git full-history no leaks; semgrep --severity ERROR 0 findings" }
+  ],
+  "drift_events": [],
+  "env_faults": [
+    { "agent": "quality-engineer", "class": "secret scan", "detail": "no local scanner; earlier runs blocked", "resolved_by": "verified from CI run 46479623840 job 142063083698 (secret scan (betterleaks)) after gh/repo-root read permission granted" },
+    { "agent": "quality-engineer", "class": "sast", "detail": "no local SAST tool; earlier runs blocked", "resolved_by": "verified from CI run 46479623840 job 142063171323 (Semgrep SAST step)" }
+  ],
+  "verdicts": { "qe": "PASS", "security": "PASS" },
+  "security": { "matched_rules": ["**/migrations/**"], "dispatched": true, "notes": ["owasp-reviewer PASS carried from run 2026-11-30T17-56-19Z; no feature code changed since"] },
+  "result": "completed",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
