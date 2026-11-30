@@ -1,0 +1,101 @@
+name: Quality · pricing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Tier-independent gates ──────────────────────────────────────────────────────────
+  # These three run at EVERY rigor tier, and the reason is the same for all of them: none
+  # can be repaired after the fact. A merge commit and a non-conventional message can only
+  # be fixed by rewriting published history; a leaked credential can only be rotated, never
+  # unpublished. Tiers trade off how much ceremony a CHANGE carries, never whether the
+  # repository stays recoverable.
+  #
+  # They used to sit inside the rigor branch, which made them each other's blind spot:
+  # security-floor ran only at `spike`, commit-lint only at `mvp`/`production`. An mvp
+  # project — the default — had no secret scan in CI at all.
+  linear-history:
+    name: linear history (no merge commits) · pricing
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v20
+
+  commits:
+    name: commit messages (Conventional Commits) · pricing
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+
+  security-floor:
+    name: security floor (secrets) · pricing
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+
+  # ── Did this push touch the project? ─────────────────────────────────────────────────
+  # This repository holds several projects (repo_path: services/pricing). The project's gates
+  # run only when something under its directory, or this workflow file, changed; the three
+  # tier-independent gates above run on every push regardless. No usable base (a new branch,
+  # a force-push, an unknown sha) means "run": a doubt runs the gates, it never skips them.
+  changes:
+    name: changes in services/pricing
+    runs-on: ubuntu-latest
+    outputs:
+      project: ${{ steps.diff.outputs.project }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PROJECT: services/pricing
+          WORKFLOW: .github/workflows/quality-pricing.yml
+        run: |
+          base=""
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || base="$BEFORE" ;;
+          esac
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "no usable base (${base:-none}) — running the project's gates"
+            echo "project=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$base" HEAD -- "$PROJECT" "$WORKFLOW" | grep -q .; then
+            echo "project=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "nothing under $PROJECT changed — the project's gates are skipped"
+            echo "project=false" >> "$GITHUB_OUTPUT"
+          fi
+  # fmt, clippy (warnings are errors), tests + line coverage (cargo-llvm-cov), RustSec
+  # advisories (cargo-deny) and SAST (semgrep p/rust). The default test lane is Docker-free;
+  # the Testcontainers tests (`--features integration`) are `mise run test:integration`.
+  service:
+    name: service (Rust) · pricing
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-rust.yml@gates-v20
+    with:
+      working-directory: services/pricing
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      rigor: production
+
+  # Mutation testing (cargo-mutants) on the functions a PR changed: at rigor production the
+  # score on the lines it added or modified must reach the central threshold; mvp is
+  # advisory. To lower the floor for this project while the tests catch up, add
+  # `mutation-score-baseline: <n>` under `with:` — raise-only.
+  service-mutation:
+    name: service mutation testing · pricing
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v20
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      working-directory: services/pricing
+      rigor: production

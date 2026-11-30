@@ -1,0 +1,27 @@
+{
+  "git": {
+    "commitMessage": "chore(release): pricing v${version}",
+    "tagName": "pricing-v${version}",
+    "tagMatch": "pricing-v*",
+    "tagAnnotation": "Release pricing v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false, "ignoreVersion": true },
+  "github": { "release": true, "releaseName": "pricing v${version}" },
+  "hooks": {
+    "after:bump": "cargo update --workspace --offline && git add Cargo.lock"
+  },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "pricing-v",
+      "gitRawCommitsOpts": { "path": "." }
+    },
+    "@release-it/bumper": {
+      "in": { "file": "Cargo.toml", "path": "package.version", "type": "application/toml" },
+      "out": { "file": "Cargo.toml", "path": "package.version", "type": "application/toml" }
+    }
+  }
+}

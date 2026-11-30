@@ -1,0 +1,104 @@
+//! One error type for handlers. Every variant maps to a status and a JSON body
+//! `{ "error": <code>, "message": <text> }`; internal details are logged, never returned.
+
+use axum::{
+    Json,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use serde::Serialize;
+use thiserror::Error;
+use utoipa::ToSchema;
+
+#[derive(Debug, Error)]
+pub enum AppError {
+    #[error("{resource} not found: {id}")]
+    NotFound { resource: &'static str, id: String },
+    #[error("{0}")]
+    Validation(String),
+    #[error("database error")]
+    Database(#[from] sqlx::Error),
+}
+
+/// Also the OpenAPI schema of every error response: `body = crate::error::ErrorBody`.
+#[derive(Debug, Serialize, PartialEq, Eq, ToSchema)]
+pub struct ErrorBody {
+    pub error: &'static str,
+    pub message: String,
+}
+
+impl AppError {
+    fn parts(&self) -> (StatusCode, &'static str) {
+        match self {
+            AppError::NotFound { .. } => (StatusCode::NOT_FOUND, "not_found"),
+            AppError::Validation(_) => (StatusCode::BAD_REQUEST, "validation_failed"),
+            AppError::Database(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
+        }
+    }
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let (status, code) = self.parts();
+        // A server error says nothing about its cause to the caller; the log says everything.
+        let message = if status.is_server_error() {
+            tracing::error!(error = ?self, "request failed");
+            "internal server error".to_owned()
+        } else {
+            self.to_string()
+        };
+        (
+            status,
+            Json(ErrorBody {
+                error: code,
+                message,
+            }),
+        )
+            .into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use http_body_util::BodyExt;
+
+    async fn body(err: AppError) -> (StatusCode, serde_json::Value) {
+        let response = err.into_response();
+        let status = response.status();
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        (status, serde_json::from_slice(&bytes).unwrap())
+    }
+
+    #[tokio::test]
+    async fn not_found_names_the_resource() {
+        let (status, json) = body(AppError::NotFound {
+            resource: "order",
+            id: "42".into(),
+        })
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(
+            json,
+            serde_json::json!({ "error": "not_found", "message": "order not found: 42" })
+        );
+    }
+
+    #[tokio::test]
+    async fn validation_is_a_bad_request_with_its_message() {
+        let (status, json) = body(AppError::Validation("quantity must be positive".into())).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(json["error"], "validation_failed");
+        assert_eq!(json["message"], "quantity must be positive");
+    }
+
+    #[tokio::test]
+    async fn a_database_error_hides_its_cause() {
+        let (status, json) = body(AppError::Database(sqlx::Error::PoolTimedOut)).await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            json,
+            serde_json::json!({ "error": "internal", "message": "internal server error" })
+        );
+    }
+}
