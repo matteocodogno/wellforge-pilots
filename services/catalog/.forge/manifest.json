@@ -1,6 +1,6 @@
 {
   "template": "spring-kotlin-react",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "answers": {
     "project_name": "Catalog",
     "project_slug": "catalog",
@@ -9,15 +9,15 @@
     "ci": "github",
     "rigor": "production",
     "gates_repo": "matteocodogno/wellforge",
-    "gates_ref": "gates-v20",
+    "gates_ref": "gates-v21",
     "heartbeat": true,
     "heartbeat_cron": "0 6 * * 1",
     "base_package": "com.example.catalog",
     "db": "postgres"
   },
   "plugin": {
-    "version": "2.74.0",
-    "set_by": "new",
+    "version": "2.74.1",
+    "set_by": "upgrade",
     "at": "2026-11-30",
     "marketplace": "local"
   }
