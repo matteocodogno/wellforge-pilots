@@ -1,0 +1,27 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": null,
+  "run_id": "2026-11-30T17-59-58Z-orchestrate-20261130-item-stock",
+  "command": "orchestrate",
+  "feature": "20261130-item-stock",
+  "rigor": "mvp",
+  "rigor_recorded": null,
+  "started": "2026-11-30T17:58:00Z",
+  "finished": "2026-11-30T17:59:58Z",
+  "agents": [
+    { "agent": "quality-engineer", "outcome": "BLOCKED", "commits": ["7b05e94"], "note": "re-run of blocked rows from CI run 46479018130; gh and repo-root workflow read refused by permissions" },
+    { "agent": "quality-engineer", "outcome": "BLOCKED", "commits": ["5b2df1d"], "note": "declined to record user-reported CI result relayed through the orchestrator as a verified-by attestation" }
+  ],
+  "drift_events": [],
+  "env_faults": [
+    { "agent": "quality-engineer", "class": "secret scan", "detail": "CI evidence (run 46479018130, job 'secret scan (betterleaks)') unreadable: gh run view and .github/workflows/quality-inventory.yml refused by session permissions", "resolved_by": null },
+    { "agent": "quality-engineer", "class": "sast", "detail": "CI evidence (run 46479018130, job 'service (Python) · inventory / quality', semgrep) unreadable for the same reason", "resolved_by": null }
+  ],
+  "verdicts": { "security": "PASS" },
+  "security": { "matched_rules": ["**/migrations/**"], "dispatched": true, "notes": ["carried from run 2026-11-30T17-56-19Z; no new code since"] },
+  "result": "escalated",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
