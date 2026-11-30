@@ -1,7 +1,8 @@
 ---
 id: 20261130
 slug: item-stock
-status: in-progress
+status: done
+done: 2026-11-30
 rigor: mvp
 created: 2026-11-30
 approved: 2026-11-30
