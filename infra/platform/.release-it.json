@@ -1,0 +1,23 @@
+{
+  "git": {
+    "commitMessage": "chore(release): platform v${version}",
+    "tagName": "platform-v${version}",
+    "tagMatch": "platform-v*",
+    "tagAnnotation": "Release platform v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false },
+  "github": { "release": true, "releaseName": "platform v${version}" },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "platform-v",
+      "gitRawCommitsOpts": { "path": "." }
+    },
+    "@release-it/bumper": {
+      "out": ["infra/package.json", "infra/policy/package.json"]
+    }
+  }
+}

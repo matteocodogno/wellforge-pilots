@@ -1,0 +1,6 @@
+# Dev stack config. Non-secret values only — set secrets with
+#   pulumi config set --secret <key> <value>
+config:
+  gcp:project: my-gcp-project
+  gcp:region: europe-west6
+  platform:environment: dev
