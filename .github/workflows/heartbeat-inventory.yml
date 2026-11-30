@@ -16,18 +16,18 @@ permissions:
 jobs:
   service:
     name: service (Python)
-    uses: matteocodogno/wellforge/.github/workflows/quality-python.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/quality-python.yml@gates-v21
     with:
       working-directory: services/inventory
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v20
+      gates-ref: gates-v21
       rigor: production
 
   report:
     name: triage findings
     needs: [service]
     if: always()
-    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v21
     with:
       failed: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
       run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -36,6 +36,6 @@ jobs:
   # deduplicated "N releases behind → /wellforge:upgrade" issue; closes it when caught up.
   template-drift:
     name: template drift
-    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v21
     with:
       manifest-path: services/inventory/.forge/manifest.json
