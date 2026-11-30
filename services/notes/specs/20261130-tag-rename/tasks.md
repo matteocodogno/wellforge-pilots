@@ -12,7 +12,7 @@ synced: 2026-11-30
 - [x] T2: Add `POST /tags/:from/rename` route with API tests and README entry (backend) — refs: US-1, US-2, US-3, US-4, AC-1.1…AC-1.5, AC-2.1, AC-2.2, AC-3.1…AC-3.4, AC-4.1…AC-4.5 — deps: T1
   - touch: `services/notes/src/app.ts`, `services/notes/test/app.test.ts`, `services/notes/README.md`
   - done when: `describe("POST /tags/:from/rename")` in `test/app.test.ts` has an API test for every one of the 16 ACs plus the two extra contract rows (text/plain body, JSON array body) per the plan's mapping and test-author rules; README lists the endpoint; `mise exec -- pnpm test`, `pnpm lint`, `pnpm typecheck` green.
-- [ ] T3: All gates green, spec status → done (closing) — refs: all ACs — deps: T1, T2
+- [x] T3: All gates green, spec status → done (closing) — refs: all ACs — deps: T1, T2
   - touch: `services/notes/specs/20261130-tag-rename/*`
   - done when: QE PASS (`qe-report.md`), security review PASS, eval PASS (`eval-report.md`), `mise exec -- pnpm exec vitest run --coverage` lines ≥ 66 baseline, then `/wellforge:done` sets `status: done`.
 
