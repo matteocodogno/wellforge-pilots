@@ -1,0 +1,145 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// fakeDB embeds Store, so it satisfies the interface as it grows: a method a test does not
+// override panics (nil interface), which says exactly which stand-in is missing.
+type fakeDB struct {
+	Store
+	err error
+}
+
+func (f fakeDB) Ping(context.Context) (int32, error) { return 1, f.err }
+
+func quietLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
+
+func serve(t *testing.T, h http.Handler, method, path string) (int, map[string]any) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, path, nil))
+	var body map[string]any
+	if strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s %s: body is not JSON: %v", method, path, err)
+		}
+	}
+	return rec.Code, body
+}
+func TestHealthIs200AndHealthyWhenTheDatabaseAnswers(t *testing.T) {
+	code, body := serve(t, New(Deps{Logger: quietLogger(), DB: fakeDB{}}), http.MethodGet, "/health")
+	if code != http.StatusOK || body["status"] != "healthy" || body["services"].(map[string]any)["database"] != "up" {
+		t.Fatalf("got %d %v", code, body)
+	}
+}
+
+func TestHealthIs503AndUnhealthyWhenTheDatabaseIsDown(t *testing.T) {
+	code, body := serve(t, New(Deps{Logger: quietLogger(), DB: fakeDB{err: errors.New("connection refused")}}), http.MethodGet, "/health")
+	if code != http.StatusServiceUnavailable || body["status"] != "unhealthy" || body["services"].(map[string]any)["database"] != "down" {
+		t.Fatalf("got %d %v", code, body)
+	}
+}
+
+func TestOpenAPIDocumentsExactlyTheRegisteredRoutes(t *testing.T) {
+	code, doc := serve(t, New(Deps{Logger: quietLogger(), DB: fakeDB{}}), http.MethodGet, "/openapi.json")
+	if code != http.StatusOK {
+		t.Fatalf("GET /openapi.json: %d", code)
+	}
+	var documented []string
+	for path, ops := range doc["paths"].(map[string]any) {
+		for method := range ops.(map[string]any) {
+			documented = append(documented, strings.ToUpper(method)+" "+path)
+		}
+	}
+	var registered []string
+	for _, rt := range routes(Deps{Logger: quietLogger(), DB: fakeDB{}}) {
+		registered = append(registered, rt.method+" "+rt.pattern)
+	}
+	slices.Sort(documented)
+	slices.Sort(registered)
+	if !slices.Equal(documented, registered) {
+		t.Fatalf("openapi.json documents %v, the router registers %v", documented, registered)
+	}
+}
+
+func TestAnUnknownRouteIs404(t *testing.T) {
+	code, _ := serve(t, New(Deps{Logger: quietLogger(), DB: fakeDB{}}), http.MethodGet, "/nope")
+	if code != http.StatusNotFound {
+		t.Fatalf("got %d", code)
+	}
+}
+
+func TestEveryRequestIsLogged(t *testing.T) {
+	var logs bytes.Buffer
+	h := New(Deps{Logger: slog.New(slog.NewJSONHandler(&logs, nil)), DB: fakeDB{}})
+	serve(t, h, http.MethodGet, "/nope")
+	var entry struct {
+		Msg        string  `json:"msg"`
+		Method     string  `json:"method"`
+		Path       string  `json:"path"`
+		Status     int     `json:"status"`
+		DurationMS float64 `json:"duration_ms"`
+	}
+	if err := json.Unmarshal(logs.Bytes(), &entry); err != nil {
+		t.Fatalf("one JSON log line expected: %v (%q)", err, logs.String())
+	}
+	if entry.Msg != "request" || entry.Method != "GET" || entry.Path != "/nope" || entry.Status != http.StatusNotFound {
+		t.Fatalf("got %+v", entry)
+	}
+	// In milliseconds: an in-process request takes far less than one second.
+	if entry.DurationMS < 0 || entry.DurationMS >= 1000 {
+		t.Fatalf("duration_ms = %v", entry.DurationMS)
+	}
+}
+
+func TestAPanickingHandlerIsA500ThatHidesItsCause(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	h := recoverPanics(logger, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("secret detail") }))
+	code, body := serve(t, h, http.MethodGet, "/boom")
+	if code != http.StatusInternalServerError || body["error"] != "internal" || body["message"] != "internal server error" {
+		t.Fatalf("got %d %v", code, body)
+	}
+	if !strings.Contains(logs.String(), "secret detail") {
+		t.Fatalf("the cause belongs in the log: %q", logs.String())
+	}
+}
+
+func TestErrorsMapToStatusAndBody(t *testing.T) {
+	cases := []struct {
+		name   string
+		err    error
+		status int
+		body   ErrorBody
+	}{
+		{"not found", NotFound("order", 42), 404, ErrorBody{"not_found", "order not found: 42"}},
+		{"invalid", Invalid("quantity must be positive"), 400, ErrorBody{"validation_failed", "quantity must be positive"}},
+		{"wrapped", errors.Join(errors.New("context"), NotFound("order", "x")), 404, ErrorBody{"not_found", "order not found: x"}},
+		{"anything else", errors.New("disk full on /var"), 500, ErrorBody{"internal", "internal server error"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := handle(quietLogger(), func(http.ResponseWriter, *http.Request) error { return c.err })
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+			var got ErrorBody
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if rec.Code != c.status || got != c.body {
+				t.Fatalf("got %d %+v, want %d %+v", rec.Code, got, c.status, c.body)
+			}
+		})
+	}
+}

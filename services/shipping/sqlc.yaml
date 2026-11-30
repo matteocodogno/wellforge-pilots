@@ -1,0 +1,15 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        sql_package: pgx/v5
+        # time.Time instead of pgtype.Timestamptz for NOT NULL timestamptz columns: the type
+        # every other Go API speaks (a nullable column still gets pgtype's Null-aware type).
+        overrides:
+          - db_type: timestamptz
+            go_type: time.Time

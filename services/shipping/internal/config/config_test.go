@@ -1,0 +1,67 @@
+package config
+
+import (
+	"errors"
+	"log/slog"
+	"testing"
+)
+
+func lookup(pairs map[string]string) func(string) (string, bool) {
+	return func(key string) (string, bool) {
+		v, ok := pairs[key]
+		return v, ok
+	}
+}
+
+func TestDefaultsPortAndLogLevel(t *testing.T) {
+	cfg, err := FromLookup(lookup(map[string]string{"DATABASE_URL": "postgres://x"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Config{Port: 3000, LogLevel: slog.LevelInfo, DatabaseURL: "postgres://x"}
+	if cfg != want {
+		t.Fatalf("got %+v, want %+v", cfg, want)
+	}
+}
+
+func TestReadsEveryVariable(t *testing.T) {
+	cfg, err := FromLookup(lookup(map[string]string{
+		"PORT": "8080", "LOG_LEVEL": "debug", "DATABASE_URL": "postgres://y",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Port != 8080 || cfg.LogLevel != slog.LevelDebug || cfg.DatabaseURL != "postgres://y" {
+		t.Fatalf("got %+v", cfg)
+	}
+}
+func TestDatabaseURLIsRequired(t *testing.T) {
+	_, err := FromLookup(lookup(map[string]string{}))
+	if !errors.Is(err, ErrMissing) || err.Error() != "DATABASE_URL is not set" {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestRejectsAnInvalidPort(t *testing.T) {
+	for _, v := range []string{"http", "0", "70000"} {
+		_, err := FromLookup(lookup(map[string]string{"PORT": v, "DATABASE_URL": "x"}))
+		if err == nil || err.Error() != `PORT is not a valid port: "`+v+`"` {
+			t.Errorf("PORT=%s: got %v", v, err)
+		}
+	}
+}
+
+func TestAcceptsTheBoundaryPorts(t *testing.T) {
+	for _, v := range []string{"1", "65535"} {
+		if _, err := FromLookup(lookup(map[string]string{"PORT": v, "DATABASE_URL": "x"})); err != nil {
+			t.Errorf("PORT=%s: %v", v, err)
+		}
+	}
+}
+
+func TestRejectsAnUnknownLogLevel(t *testing.T) {
+	_, err := FromLookup(lookup(map[string]string{"LOG_LEVEL": "loud", "DATABASE_URL": "x"}))
+	if err == nil {
+		t.Fatal("want an error for LOG_LEVEL=loud")
+	}
+}

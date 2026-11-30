@@ -1,0 +1,20 @@
+{
+  "git": {
+    "commitMessage": "chore(release): shipping v${version}",
+    "tagName": "shipping-v${version}",
+    "tagMatch": "shipping-v*",
+    "tagAnnotation": "Release shipping v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false, "ignoreVersion": true },
+  "github": { "release": true, "releaseName": "shipping v${version}" },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "shipping-v",
+      "gitRawCommitsOpts": { "path": "." }
+    }
+  }
+}
