@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { vi } from 'vitest'
 
 // Avoid opening a real DB connection in this example test: stub the db module so the
-// health check resolves to "up" without a running PostgreSQL.
-vi.mock('@/config/database', () => ({
-  db: { execute: () => Promise.resolve([]) },
-}))
+// health check needs no running PostgreSQL. `execute` is a mock each test can steer.
+const execute = vi.hoisted(() => vi.fn(() => Promise.resolve([] as unknown[])))
+vi.mock('@/config/database', () => ({ db: { execute } }))
 
 import { healthRouter } from './health'
 
@@ -18,5 +17,15 @@ describe('GET /health', () => {
     expect(json.status).toBe('healthy')
     expect(typeof json.timestamp).toBe('string')
     expect(json.services.database).toBe('up')
+  })
+
+  it('reports 503 when the database does not answer', async () => {
+    execute.mockRejectedValueOnce(new Error('connection refused'))
+    const res = await healthRouter.request('/')
+    const json = await res.json()
+
+    expect(res.status).toBe(503)
+    expect(json.status).toBe('unhealthy')
+    expect(json.services.database).toBe('down')
   })
 })

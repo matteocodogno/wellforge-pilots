@@ -16,10 +16,10 @@ permissions:
 jobs:
   backend:
     name: backend (Node)
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v21
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v20
+      gates-ref: gates-v21
       working-directory: services/storefront/backend
       rigor: production
       # Integration tests get the same Postgres the project already runs locally. Add more
@@ -34,10 +34,10 @@ jobs:
 
   frontend:
     name: frontend (Node)
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v21
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v20
+      gates-ref: gates-v21
       working-directory: services/storefront/frontend
       rigor: production
 
@@ -45,7 +45,7 @@ jobs:
     name: triage findings
     needs: [backend, frontend]
     if: always()
-    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v21
     with:
       failed: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
       run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -54,6 +54,6 @@ jobs:
   # deduplicated "N releases behind → /wellforge:upgrade" issue; closes it when caught up.
   template-drift:
     name: template drift
-    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v21
     with:
       manifest-path: services/storefront/.forge/manifest.json
