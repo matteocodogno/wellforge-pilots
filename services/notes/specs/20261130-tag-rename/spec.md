@@ -1,7 +1,7 @@
 ---
 id: 20261130
 slug: tag-rename
-status: approved
+status: in-progress
 rigor: production
 created: 2026-11-30
 approved: 2026-11-30
