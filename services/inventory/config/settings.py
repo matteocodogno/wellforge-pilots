@@ -32,6 +32,7 @@ ALLOWED_HOSTS = [
 INSTALLED_APPS = [
     "ninja",  # the interactive docs page at /docs
     "core",
+    "stock",
 ]
 
 MIDDLEWARE = [

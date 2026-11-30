@@ -26,6 +26,11 @@ class InvalidError(AppError):
     code = "validation_failed"
 
 
+class ConflictError(AppError):
+    status = 409
+    code = "conflict"
+
+
 def error_body(exc: AppError) -> tuple[int, dict[str, object]]:
     """Status and body for an error a caller can act on."""
     return exc.status, {"error": exc.code, "message": exc.message}

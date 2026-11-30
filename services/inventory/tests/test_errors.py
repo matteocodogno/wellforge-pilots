@@ -28,6 +28,15 @@ def test_invalid_is_a_bad_request_with_its_message():
     )
 
 
+def test_conflict_is_a_409_with_its_message():
+    from core.errors import ConflictError
+
+    assert body(app_error(request, ConflictError("item with sku 'A-1' already exists"))) == (
+        409,
+        {"error": "conflict", "message": "item with sku 'A-1' already exists"},
+    )
+
+
 def test_an_unexpected_error_hides_its_cause(caplog):
     status, json_body = body(unexpected(request, RuntimeError("disk full on /var")))
     assert (status, json_body) == (500, {"error": "internal", "message": "internal server error"})
