@@ -1,0 +1,44 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": "2.74.0",
+  "run_id": "2026-11-30T18-04-00Z-orchestrate-20261130-tag-rename",
+  "command": "orchestrate",
+  "feature": "20261130-tag-rename",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "started": "2026-11-30T18:04:00Z",
+  "finished": "2026-11-30T18:20:24Z",
+  "agents": [
+    { "agent": "product-owner", "outcome": "completed", "artifact": "specs/20261130-tag-rename/spec.md", "note": "gate 1 approved by pilot operator 2026-11-30" },
+    { "agent": "scout", "outcome": "completed", "note": "architect: 19 claims relied on, 0 wrong" },
+    { "agent": "architect", "outcome": "completed", "artifact": "specs/20261130-tag-rename/plan.md", "note": "gate 2 approved by pilot operator 2026-11-30" },
+    { "agent": "backend-dev", "tasks": ["T1", "T2"], "outcome": "completed", "commits": ["861343e", "7e3b980"] },
+    { "agent": "owasp-reviewer", "outcome": "PASS", "note": "PASS, 0 critical/high/medium, 3 low; static only (Bash denied mid-run to background agent)" },
+    { "agent": "quality-engineer", "outcome": "BLOCKED", "note": "run 1 (background): Bash denied, all gates unrun" },
+    { "agent": "quality-engineer", "outcome": "BLOCKED", "commits": ["4bd230c"], "note": "run 2 (foreground): test 28/28, lint 0, typecheck 0, lines 76.92%, branches 87.23%, 2 hand mutants killed; mutation, secret scan, SAST/quality-node CI blocked" }
+  ],
+  "drift_events": [],
+  "env_faults": [
+    { "agent": "quality-engineer", "class": "tool permission", "detail": "Bash denied to background-dispatched QE (and owasp-reviewer) mid-run", "resolved_by": "re-dispatched QE in foreground" },
+    { "agent": "quality-engineer", "class": "mutation", "detail": "run-mutation.sh lies outside the session's allowed directories; execution requires approval", "resolved_by": null },
+    { "agent": "quality-engineer", "class": "secret scan", "detail": "no local scanner (betterleaks/gitleaks/trufflehog); CI security-floor needs a run on pushed HEAD, push not allowed", "resolved_by": null },
+    { "agent": "quality-engineer", "class": "SAST / quality-node CI", "detail": "no CI run for unpushed commits", "resolved_by": null },
+    { "agent": "main-loop", "class": "toolchain", "detail": "pnpm only on PATH via `mise exec --`", "resolved_by": "agents told to use mise exec" }
+  ],
+  "verdicts": { "security": "PASS" },
+  "security": {
+    "matched_rules": ["always_at_tier:production"],
+    "dispatched": true,
+    "notes": [
+      "A09 low: no audit log for bulk mutation (src/app.ts:53-60), consistent with codebase",
+      "A04 low: unbounded `to` / O(notes x tags) per request, accepted as plan R8",
+      "non-security nit: whitespace drift `app.delete(\"/notes/:id\",(req, res)` (src/app.ts:62), lint does not flag it",
+      "accepted: no auth (spec non-goal); pre-existing: framework HTML stack traces on 400s"
+    ]
+  },
+  "result": "partial",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
