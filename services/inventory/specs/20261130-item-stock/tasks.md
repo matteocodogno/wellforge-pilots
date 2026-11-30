@@ -37,7 +37,7 @@ synced: 2026-11-30
 - [x] T1: Add the `stock` app, `Item` model + migration, and `ConflictError` — refs: US-1, AC-1.2, AC-1.3, AC-1.6 — deps: none
   - touch: `stock/*`, `stock/migrations/*`, `config/settings.py`, `core/errors.py`, `tests/test_errors.py`
   - done when: `mise run db:makemigrations` reports no changes after the committed migration; a test shows `ConflictError` renders 409 `{"error": "conflict", …}`; `mise run lint` green.
-- [ ] T2: `POST /items` and `GET /items` — refs: US-1, US-2, AC-1.1–AC-1.6, AC-2.1, AC-2.2 — deps: T1
+- [x] T2: `POST /items` and `GET /items` — refs: US-1, US-2, AC-1.1–AC-1.6, AC-2.1, AC-2.2 — deps: T1
   - touch: `stock/api.py`, `stock/schemas.py`, `config/api.py`, `tests/integration/test_items.py`, `tests/test_item_schemas.py`
   - done when: one test per AC-1.x / AC-2.x passes (integration lane for DB-backed ones), including duplicate SKU → 409 with no second row.
 - [ ] T3: `GET /items/low-stock` — refs: US-3, AC-3.1–AC-3.9 — deps: T2

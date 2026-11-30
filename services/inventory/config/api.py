@@ -12,6 +12,7 @@ from ninja.errors import ValidationError
 
 from core.api import router as core_router
 from core.errors import AppError, error_body, internal_body, validation_body
+from stock.api import router as stock_router
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ api = NinjaAPI(
     version="0.1.0",
 )
 api.add_router("", core_router)
+api.add_router("", stock_router)
 
 
 @api.exception_handler(AppError)
