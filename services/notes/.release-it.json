@@ -1,0 +1,20 @@
+{
+  "git": {
+    "commitMessage": "chore(release): notes v${version}",
+    "tagName": "notes-v${version}",
+    "tagMatch": "notes-v*",
+    "tagAnnotation": "Release notes v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false },
+  "github": { "release": true, "releaseName": "notes v${version}" },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "notes-v",
+      "gitRawCommitsOpts": { "path": "." }
+    }
+  }
+}

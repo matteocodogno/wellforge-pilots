@@ -1,0 +1,34 @@
+{
+  "generated": "2026-11-30",
+  "plugin": "2.74.0",
+  "monorepo": false,
+  "layout": "single",
+  "services": [
+    {
+      "path": ".",
+      "role": "backend",
+      "language": "typescript",
+      "language_version": "5.9",
+      "framework": "express",
+      "framework_version": "5.3",
+      "build_tool": "tsc",
+      "package_manager": "pnpm",
+      "test_runner": "vitest",
+      "lint": "eslint",
+      "db_layer": null,
+      "ui_library": null,
+      "styling": null,
+      "notable_deps": ["supertest", "tsx", "typescript-eslint"]
+    }
+  ],
+  "database": "none",
+  "ci": "none",
+  "container": "none",
+  "gap": {
+    "verdict": "novel",
+    "closest_preset": "hono-react",
+    "matched": ["language: typescript", "package_manager: pnpm", "test_runner: vitest"],
+    "unmatched": ["framework: express (preset: hono)", "no frontend (preset: react)", "lint: eslint (preset: biome)"],
+    "recommendation": "Close to hono-react's backend half but a different framework; extraction would add a TS/Express service template — low value for one small service."
+  }
+}
