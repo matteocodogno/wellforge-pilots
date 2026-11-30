@@ -19,21 +19,21 @@ jobs:
   # project — the default — had no secret scan in CI at all.
   linear-history:
     name: linear history (no merge commits) · platform
-    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v21
 
   commits:
     name: commit messages (Conventional Commits) · platform
-    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v21
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v20
+      gates-ref: gates-v21
 
   security-floor:
     name: security floor (secrets) · platform
-    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v21
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v20
+      gates-ref: gates-v21
 
   # ── Did this push touch the project? ─────────────────────────────────────────────────
   # This repository holds several projects (repo_path: infra/platform). The project's gates
@@ -75,10 +75,10 @@ jobs:
     name: Infra quality · platform
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v20
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v21
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v20
+      gates-ref: gates-v21
       working-directory: infra/platform/infra
       rigor: production
 
