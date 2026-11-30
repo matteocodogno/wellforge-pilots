@@ -50,7 +50,16 @@ export function createApp(store = new NoteStore()) {
     res.json(note);
   });
 
-  app.delete("/notes/:id", (req, res) => {
+  app.post("/tags/:from/rename", (req, res) => {
+    const { to } = req.body ?? {};
+    if (typeof to !== "string" || to.trim() === "") {
+      res.status(400).json({ error: "to is required" });
+      return;
+    }
+    res.json({ changed: store.renameTag(req.params.from, to) });
+  });
+
+  app.delete("/notes/:id",(req, res) => {
     if (!store.remove(Number(req.params.id))) {
       res.status(404).json({ error: "not found" });
       return;
