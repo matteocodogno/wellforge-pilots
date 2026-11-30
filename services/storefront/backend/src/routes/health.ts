@@ -1,10 +1,10 @@
-import { db } from '@/config/database'
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
 import { Effect } from 'effect'
+import { db } from '@/config/database'
 
 const healthSchema = z.object({
   status: z.enum(['healthy', 'unhealthy']),
-  timestamp: z.string().datetime(),
+  timestamp: z.iso.datetime(),
   services: z.object({
     database: z.enum(['up', 'down']),
   }),

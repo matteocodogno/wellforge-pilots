@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest'
-import { vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 // Avoid opening a real DB connection in this example test: stub the db module so the
 // health check needs no running PostgreSQL. `execute` is a mock each test can steer.

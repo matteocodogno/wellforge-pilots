@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest'
-import { vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 // The assembled app mounts the health route, which queries the database: stub the db
 // module so these tests need no running PostgreSQL (the integration lane has a real one).
