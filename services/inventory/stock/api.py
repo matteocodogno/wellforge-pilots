@@ -1,6 +1,8 @@
+from typing import Annotated
+
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest
-from ninja import Router, Status
+from ninja import Query, Router, Status
 from psycopg.errors import UniqueViolation
 
 from core.errors import ConflictError
@@ -21,6 +23,12 @@ def create_item(request: HttpRequest, payload: ItemIn) -> Status[Item]:
             raise ConflictError(f"item with sku '{payload.sku}' already exists") from exc
         raise
     return Status(201, item)
+
+
+@router.get("/items/low-stock", response=list[ItemOut])
+def low_stock(request: HttpRequest, threshold: Annotated[int, Query(ge=0)] = 5) -> list[Item]:
+    """Items strictly below `threshold`, lowest stock first."""
+    return list(Item.objects.filter(quantity__lt=threshold).order_by("quantity", "id"))
 
 
 @router.get("/items", response=list[ItemOut])

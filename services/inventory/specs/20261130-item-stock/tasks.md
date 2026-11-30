@@ -40,6 +40,6 @@ synced: 2026-11-30
 - [x] T2: `POST /items` and `GET /items` — refs: US-1, US-2, AC-1.1–AC-1.6, AC-2.1, AC-2.2 — deps: T1
   - touch: `stock/api.py`, `stock/schemas.py`, `config/api.py`, `tests/integration/test_items.py`, `tests/test_item_schemas.py`
   - done when: one test per AC-1.x / AC-2.x passes (integration lane for DB-backed ones), including duplicate SKU → 409 with no second row.
-- [ ] T3: `GET /items/low-stock` — refs: US-3, AC-3.1–AC-3.9 — deps: T2
+- [x] T3: `GET /items/low-stock` — refs: US-3, AC-3.1–AC-3.9 — deps: T2
   - touch: `stock/api.py`, `tests/integration/test_low_stock.py`
   - done when: one test per AC-3.x passes, including `threshold=` (empty) → 400 and `/items/low-stock` never treated as an id.
