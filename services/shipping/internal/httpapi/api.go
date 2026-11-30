@@ -34,6 +34,7 @@ type route struct {
 func routes(d Deps) []route {
 	return []route{
 		{http.MethodGet, "/health", handle(d.Logger, health(d.Logger, d.DB))},
+		{http.MethodGet, "/version", handle(d.Logger, version())},
 	}
 }
 

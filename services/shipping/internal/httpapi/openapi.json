@@ -11,10 +11,24 @@
           "503": { "description": "Service is unhealthy", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } } }
         }
       }
+    },
+    "/version": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "Service name and build version",
+        "responses": {
+          "200": { "description": "Name and version", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VersionInfo" } } } }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "VersionInfo": {
+        "type": "object",
+        "required": ["name", "version"],
+        "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+      },
       "Health": {
         "type": "object",
         "required": ["status", "services"],

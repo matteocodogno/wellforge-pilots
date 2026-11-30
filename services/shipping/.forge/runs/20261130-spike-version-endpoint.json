@@ -1,0 +1,26 @@
+{
+  "schema": "wellforge-run/v3",
+  "run_id": "20261130-spike-version-endpoint",
+  "command": "spike",
+  "feature": "20261130-version-endpoint",
+  "rigor": "spike",
+  "plugin_version": "2.74.1",
+  "terse": true,
+  "control_run_id": null,
+  "started": "2026-11-30",
+  "agents": [],
+  "gates": {
+    "test": "pass",
+    "build": "pass",
+    "lint": "pass (0 issues)",
+    "coverage": "95.3%",
+    "advisory": true
+  },
+  "security_floor": {
+    "secret_scan": "pass (diff pattern scan; gitleaks not installed)",
+    "dependency_audit": "pass (govulncheck: no vulnerabilities)"
+  },
+  "result": "success",
+  "tokens": null,
+  "cost": null
+}

@@ -51,6 +51,13 @@ func TestHealthIs503AndUnhealthyWhenTheDatabaseIsDown(t *testing.T) {
 	}
 }
 
+func TestVersionReportsServiceNameAndVersion(t *testing.T) {
+	code, body := serve(t, New(Deps{Logger: quietLogger(), DB: fakeDB{}}), http.MethodGet, "/version")
+	if code != http.StatusOK || body["name"] != "shipping" || body["version"] != Version {
+		t.Fatalf("got %d %v", code, body)
+	}
+}
+
 func TestOpenAPIDocumentsExactlyTheRegisteredRoutes(t *testing.T) {
 	code, doc := serve(t, New(Deps{Logger: quietLogger(), DB: fakeDB{}}), http.MethodGet, "/openapi.json")
 	if code != http.StatusOK {
