@@ -1,0 +1,27 @@
+{
+  "git": {
+    "commitMessage": "chore(release): inventory v${version}",
+    "tagName": "inventory-v${version}",
+    "tagMatch": "inventory-v*",
+    "tagAnnotation": "Release inventory v${version}",
+    "requireCleanWorkingDir": true,
+    "requireBranch": "main"
+  },
+  "npm": { "publish": false, "ignoreVersion": true },
+  "github": { "release": true, "releaseName": "inventory v${version}" },
+  "hooks": {
+    "after:bump": "uv lock && git add uv.lock"
+  },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": "conventionalcommits",
+      "infile": "CHANGELOG.md",
+      "tagPrefix": "inventory-v",
+      "gitRawCommitsOpts": { "path": "." }
+    },
+    "@release-it/bumper": {
+      "in": { "file": "pyproject.toml", "path": "project.version", "type": "application/toml" },
+      "out": { "file": "pyproject.toml", "path": "project.version", "type": "application/toml" }
+    }
+  }
+}

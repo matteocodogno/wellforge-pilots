@@ -1,0 +1,41 @@
+name: heartbeat · inventory
+
+# Scheduled "heartbeat" (WellForge Phase 14a) — re-runs the stack quality gate on a cadence
+# to catch what PR-time gates cannot: CVEs newly disclosed against already-merged code (the
+# advisory DB moves without a commit) and updated SAST rules. Findings are triaged into ONE
+# deduplicated tracking issue by the reusable heartbeat-report workflow.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  service:
+    name: service (Python)
+    uses: matteocodogno/wellforge/.github/workflows/quality-python.yml@gates-v20
+    with:
+      working-directory: services/inventory
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v20
+      rigor: production
+
+  report:
+    name: triage findings
+    needs: [service]
+    if: always()
+    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v20
+    with:
+      failed: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      run-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  # Pillar 6 lifecycle: has this project fallen behind its template? Files a separate
+  # deduplicated "N releases behind → /wellforge:upgrade" issue; closes it when caught up.
+  template-drift:
+    name: template drift
+    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v20
+    with:
+      manifest-path: services/inventory/.forge/manifest.json

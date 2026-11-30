@@ -1,0 +1,24 @@
+from typing import Literal
+
+from django.http import HttpRequest
+from ninja import Router, Schema, Status
+
+from core import health as checks
+
+router = Router(tags=["health"])
+
+
+class Services(Schema):
+    database: Literal["up", "down"]
+
+
+class Health(Schema):
+    status: Literal["healthy", "unhealthy"]
+    services: Services
+
+
+@router.get("/health", response={200: Health, 503: Health})
+def health(request: HttpRequest) -> Status[Health]:
+    """Liveness plus a database round-trip. Thin on purpose: the logic is core/health.py."""
+    code, body = checks.report(checks.database_status())
+    return Status(code, Health.model_validate(body))

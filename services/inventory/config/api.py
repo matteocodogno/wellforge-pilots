@@ -1,0 +1,47 @@
+"""The whole HTTP surface: one NinjaAPI, every router mounted on it, the error shape.
+
+OpenAPI is generated from the type hints at `/openapi.json` (interactive docs at `/docs`).
+Every error the service returns has the same body, `{"error": <code>, "message": <text>}`.
+"""
+
+import logging
+
+from django.http import HttpRequest, HttpResponse
+from ninja import NinjaAPI
+from ninja.errors import ValidationError
+
+from core.api import router as core_router
+from core.errors import AppError, error_body, internal_body, validation_body
+
+logger = logging.getLogger(__name__)
+
+# One argument per line, with the trailing comma: ruff keeps it expanded whatever the name
+# and description are, so the scaffold is formatted the same for every project.
+api = NinjaAPI(
+    title="inventory",
+    description="A WellForge full-stack service.",
+    version="0.1.0",
+)
+api.add_router("", core_router)
+
+
+@api.exception_handler(AppError)
+def app_error(request: HttpRequest, exc: AppError) -> HttpResponse:
+    status, body = error_body(exc)
+    return api.create_response(request, body, status=status)
+
+
+@api.exception_handler(ValidationError)
+def validation_error(request: HttpRequest, exc: ValidationError) -> HttpResponse:
+    status, body = validation_body(list(exc.errors))
+    return api.create_response(request, body, status=status)
+
+
+@api.exception_handler(Exception)
+def unexpected(request: HttpRequest, exc: Exception) -> HttpResponse:
+    # A server error says nothing about its cause to the caller; the log says everything.
+    # exc_info=exc, not logger.exception(): this runs outside the `except` block, where
+    # .exception() finds no active exception and logs "NoneType: None" instead of the cause.
+    logger.error("request failed: %s %s", request.method, request.path, exc_info=exc)
+    status, body = internal_body()
+    return api.create_response(request, body, status=status)
