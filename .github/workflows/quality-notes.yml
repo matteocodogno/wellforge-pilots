@@ -76,3 +76,17 @@ jobs:
       # Measured at adoption (2026-11-30): 66.31% lines, 73.91% branches. Branches already
       # meet the central 70%, so only lines carry a baseline. Raise it as tests land.
       coverage-lines-baseline: 66
+
+  # Mutation testing on the lines a change added or modified: at rigor production the score
+  # must reach the central threshold. Wired after adoption (B-01): /wellforge:adopt did not
+  # add it, though every generated project has it since gates-v16.
+  service-mutation:
+    name: service mutation testing · notes
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v21
+    with:
+      gates-repo: matteocodogno/wellforge
+      gates-ref: gates-v21
+      working-directory: services/notes
+      rigor: production
