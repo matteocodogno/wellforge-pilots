@@ -1,0 +1,38 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": null,
+  "run_id": "2026-11-30T17-56-19Z-orchestrate-20261130-item-stock",
+  "command": "orchestrate",
+  "feature": "20261130-item-stock",
+  "rigor": "mvp",
+  "rigor_recorded": null,
+  "started": "2026-11-30T17:52:02Z",
+  "finished": "2026-11-30T17:56:19Z",
+  "agents": [
+    { "agent": "product-owner", "outcome": "completed", "artifact": "specs/20261130-item-stock/spec.md" },
+    { "agent": "backend-dev", "tasks": ["T1", "T2", "T3"], "outcome": "completed", "commits": ["911eccb", "e46c124", "394b7cf"] },
+    { "agent": "owasp-reviewer", "outcome": "PASS" },
+    { "agent": "quality-engineer", "outcome": "BLOCKED", "commits": ["1706268"] }
+  ],
+  "drift_events": [],
+  "env_faults": [
+    { "agent": "quality-engineer", "class": "secret scan", "detail": "no secret scanner installed (betterleaks/gitleaks/trufflehog not on PATH); security-floor row could not run", "resolved_by": null },
+    { "agent": "quality-engineer", "class": "sast", "detail": "no SAST tool installed (semgrep/bandit not on PATH); SAST-high row could not run", "resolved_by": null }
+  ],
+  "verdicts": { "security": "PASS" },
+  "security": {
+    "matched_rules": ["**/migrations/**"],
+    "dispatched": true,
+    "notes": [
+      "LOW A04 stock/schemas.py:8-11 — no max_length on name/sku, no upper bound on quantity: oversized input reaches the DB and returns 500 instead of 400",
+      "LOW A04 stock/api.py:34-36 — GET /items and /items/low-stock unpaginated (spec non-goal)",
+      "LOW A09 stock/api.py:22-23 — ConflictError echoes caller-supplied sku",
+      "INFO A05 config/api.py:21 — /docs and /openapi.json unauthenticated (by design)"
+    ]
+  },
+  "result": "escalated",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
