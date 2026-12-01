@@ -16,19 +16,19 @@ permissions:
 jobs:
   backend:
     name: backend (JVM)
-    uses: matteocodogno/wellforge/.github/workflows/quality-jvm.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/quality-jvm.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v22
+      gates-ref: gates-v23
       working-directory: services/catalog/backend
       rigor: production
 
   frontend:
     name: frontend (Node)
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v22
+      gates-ref: gates-v23
       working-directory: services/catalog/frontend
       rigor: production
 
@@ -36,7 +36,7 @@ jobs:
     name: triage findings
     needs: [backend, frontend]
     if: always()
-    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/heartbeat-report.yml@gates-v23
     with:
       # One tracking issue per project: a shared label would let one project's green run
       # close another's finding.
@@ -49,7 +49,7 @@ jobs:
   # deduplicated "N releases behind → /wellforge:upgrade" issue; closes it when caught up.
   template-drift:
     name: template drift
-    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/template-drift.yml@gates-v23
     with:
       manifest-path: services/catalog/.forge/manifest.json
       issue-label: template-drift-catalog
