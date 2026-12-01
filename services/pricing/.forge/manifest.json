@@ -1,6 +1,6 @@
 {
   "template": "rust-axum",
-  "version": "0.18.1",
+  "version": "1.1.1",
   "answers": {
     "project_name": "Pricing",
     "project_slug": "pricing",
@@ -9,7 +9,7 @@
     "ci": "github",
     "rigor": "production",
     "gates_repo": "matteocodogno/wellforge",
-    "gates_ref": "gates-v21",
+    "gates_ref": "gates-v22",
     "heartbeat": true,
     "heartbeat_cron": "0 6 * * 1",
     "db": "postgres"
