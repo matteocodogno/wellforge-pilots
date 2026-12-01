@@ -1,6 +1,6 @@
 {
   "template": "go-service",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "answers": {
     "project_name": "Shipping",
     "project_slug": "shipping",
@@ -9,7 +9,7 @@
     "ci": "github",
     "rigor": "production",
     "gates_repo": "matteocodogno/wellforge",
-    "gates_ref": "gates-v22",
+    "gates_ref": "gates-v23",
     "heartbeat": true,
     "heartbeat_cron": "0 6 * * 1",
     "db": "postgres",

@@ -19,21 +19,21 @@ jobs:
   # project — the default — had no secret scan in CI at all.
   linear-history:
     name: linear history (no merge commits) · shipping
-    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v23
 
   commits:
     name: commit messages (Conventional Commits) · shipping
-    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v22
+      gates-ref: gates-v23
 
   security-floor:
     name: security floor (secrets) · shipping
-    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v22
+      gates-ref: gates-v23
 
   # ── Did this push touch the project? ─────────────────────────────────────────────────
   # This repository holds several projects (repo_path: services/shipping). The project's gates
@@ -79,11 +79,11 @@ jobs:
     name: service (Go) · shipping
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-go.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/quality-go.yml@gates-v23
     with:
       working-directory: services/shipping
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v22
+      gates-ref: gates-v23
       rigor: production
 
   # Mutation testing (gremlins) on the Go files a PR changed: at rigor production the score on
@@ -94,9 +94,9 @@ jobs:
     name: service mutation testing · shipping
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v22
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v22
+      gates-ref: gates-v23
       working-directory: services/shipping
       rigor: production
