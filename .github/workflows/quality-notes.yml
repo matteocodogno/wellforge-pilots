@@ -13,21 +13,21 @@ on:
 jobs:
   linear-history:
     name: linear history (no merge commits) · notes
-    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v23
 
   commits:
     name: commit messages (Conventional Commits) · notes
-    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v23
 
   security-floor:
     name: security floor (secrets) · notes
-    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v23
 
   # The project's gates run only when something under services/notes, or this file, changed;
   # no usable base means run. Copied from a generated subdirectory project's workflow.
@@ -67,10 +67,10 @@ jobs:
     name: service (Node) · notes
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v23
       working-directory: services/notes
       rigor: production
       # Measured at adoption (2026-11-30): 66.31% lines, 73.91% branches. Branches already
@@ -84,9 +84,9 @@ jobs:
     name: service mutation testing · notes
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v23
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v23
       working-directory: services/notes
       rigor: production
