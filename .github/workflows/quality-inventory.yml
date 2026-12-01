@@ -19,21 +19,21 @@ jobs:
   # project — the default — had no secret scan in CI at all.
   linear-history:
     name: linear history (no merge commits) · inventory
-    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v22
 
   commits:
     name: commit messages (Conventional Commits) · inventory
-    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
 
   security-floor:
     name: security floor (secrets) · inventory
-    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
 
   # ── Did this push touch the project? ─────────────────────────────────────────────────
   # This repository holds several projects (repo_path: services/inventory). The project's gates
@@ -78,11 +78,11 @@ jobs:
     name: service (Python) · inventory
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-python.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-python.yml@gates-v22
     with:
       working-directory: services/inventory
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       rigor: production
 
   # Mutation testing (mutmut) on the Python files a PR changed: at rigor production the score
@@ -94,9 +94,9 @@ jobs:
     name: service mutation testing · inventory
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       working-directory: services/inventory
       rigor: production
