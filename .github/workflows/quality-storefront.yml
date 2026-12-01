@@ -19,21 +19,21 @@ jobs:
   # project — the default — had no secret scan in CI at all.
   linear-history:
     name: linear history (no merge commits) · storefront
-    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/linear-history.yml@gates-v22
 
   commits:
     name: commit messages (Conventional Commits) · storefront
-    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/commit-lint.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
 
   security-floor:
     name: security floor (secrets) · storefront
-    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/security-floor.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
 
   # ── Did this push touch the project? ─────────────────────────────────────────────────
   # This repository holds several projects (repo_path: services/storefront). The project's gates
@@ -75,10 +75,10 @@ jobs:
     name: Backend quality · storefront
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       working-directory: services/storefront/backend
       rigor: production
       # Integration tests get the same Postgres the project already runs locally. Add more
@@ -95,10 +95,10 @@ jobs:
     name: Frontend quality · storefront
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-node.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       working-directory: services/storefront/frontend
       rigor: production
 
@@ -113,10 +113,10 @@ jobs:
     name: backend mutation testing · storefront
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       working-directory: services/storefront/backend
       rigor: production
       env-file: services/storefront/backend/.env.example
@@ -125,10 +125,10 @@ jobs:
     name: frontend mutation testing · storefront
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/quality-mutation.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       working-directory: services/storefront/frontend
       rigor: production
 
@@ -137,8 +137,8 @@ jobs:
     name: UI slop check (advisory) · storefront
     needs: changes
     if: needs.changes.outputs.project == 'true'
-    uses: matteocodogno/wellforge/.github/workflows/ui-slop.yml@gates-v21
+    uses: matteocodogno/wellforge/.github/workflows/ui-slop.yml@gates-v22
     with:
       gates-repo: matteocodogno/wellforge
-      gates-ref: gates-v21
+      gates-ref: gates-v22
       working-directory: services/storefront/frontend
