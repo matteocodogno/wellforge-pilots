@@ -73,7 +73,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T18: [frontend] `ProductSearch` container wired end to end (FC1) — refs: AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6, AC-3.7, AC-3.8, AC-3.9, AC-3.10, AC-3.11, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7 — deps: T15, T16, T17
   - touch: `frontend/src/features/product-search/components/ProductSearch.tsx`, `frontend/src/features/product-search/components/ProductSearch.test.tsx`
   - done when: `cd frontend && pnpm vitest run src/features/product-search/components/ProductSearch.test.tsx` passes (every FC1 row of the plan's AC mapping with user-event, fake timers and controllable fetch deferreds, plus the design additions: focus lands on the results region after Next/Previous/Retry, announcer text per state, exactly one `role="status"` only while loading, always-mounted results region)
-- [ ] T19: [frontend] Replace the scaffold text on `/` with `<ProductSearch />` and update the route and page tests (FC2, FC3) — refs: AC-3.1 — deps: T18
+- [x] T19: [frontend] Replace the scaffold text on `/` with `<ProductSearch />` and update the route and page tests (FC2, FC3) — refs: AC-3.1 — deps: T18
   - touch: `frontend/src/features/home/HomePage.tsx`, `frontend/src/features/home/HomePage.test.tsx`, `frontend/src/lib/router.test.tsx`
   - done when: `cd frontend && pnpm vitest run src/features/home/HomePage.test.tsx src/lib/router.test.tsx` passes (scaffold placeholder absent, `getByRole('searchbox', { name: 'Search products by name' })` focusable by `user.tab()`, idle hint visible, `fetch` not called on render, route table exactly `['/']`) and `mise run frontend:build` passes
 

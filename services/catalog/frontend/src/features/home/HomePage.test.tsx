@@ -1,21 +1,31 @@
-import { MantineProvider } from '@mantine/core'
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '@/test/renderWithProviders'
 import { HomePage } from './HomePage'
 
-// The preset ships one real test on purpose. `vitest run` exits 1 on an empty suite, so a
-// scaffold with no tests fails its own gate on day one — and the alternative,
-// `passWithNoTests`, turns the test gate green for a project that has never tested
-// anything, which is exactly what the coverage floor exists to prevent.
-//
-// Mantine components read theme context, so the provider is part of rendering one.
 describe('HomePage', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('renders the app name heading', () => {
-    render(
-      <MantineProvider>
-        <HomePage />
-      </MantineProvider>
-    )
-    expect(screen.getByRole('heading')).toBeTruthy()
+    renderWithProviders(<HomePage />)
+    expect(screen.getByRole('heading')).toBeInTheDocument()
+  })
+
+  it('replaces the scaffold text with a labelled, keyboard-focusable search box (AC-3.1)', async () => {
+    renderWithProviders(<HomePage />)
+    expect(screen.queryByText(/to get started/)).toBeNull()
+
+    await userEvent.setup().tab()
+
+    expect(screen.getByRole('searchbox', { name: 'Search products by name' })).toHaveFocus()
+    expect(screen.getByText(/Matches start at the beginning of a product name/)).toBeVisible()
+  })
+
+  it('sends no request on render', () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    renderWithProviders(<HomePage />)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
