@@ -68,6 +68,8 @@ Typed parameters (`Int`) with `@Min`/`@Max`, plus `@ExceptionHandler`s in `Globa
 - **Malformed percent-encoding is rejected by the servlet container before Spring runs** (Tomcat's own 400, with a framework-shaped body). This would break the "only `message`" error body. Mitigation: a real-HTTP integration probe with malformed encoding; if it shows a foreign body, customise the error response for `/api/**` only. That is a deliberate deviation to record, not a silent change to global handling.
 - **Repeated parameters** are joined by Spring with `,`, so `?prefix=a&prefix=b` reaches the parser as `a,b`. This is accepted as is, and tests should pin it.
 
+**Updated 2026-12-03:** the malformed-encoding risk above is realised and mitigated. Tomcat rejected `prefix=%zz` with its own 400 before Spring ran, and the body came from Spring Boot's default error shape. Plan amendment A1 (task T21) adds `ApiErrorAttributes`, an `ErrorAttributes` bean in `common/web` that returns `{"message":"Bad request"}` for status 400 under `/api/**` and delegates everything else. It binds no parameter, validates none and decides no order, so it only shapes the body of a rejection that happens before binding exists. It is an error-attributes bean, not an `@ExceptionHandler`, so the "no framework exception handler" rule in Decision still holds. The maintainer accepted that AC-2.6 ("names the first invalid parameter") covers only decodable parameters. An undecodable query string, such as `prefix=%zz&size=abc`, yields the generic `Bad request` and names no parameter. This ADR's status remains Accepted.
+
 ---
 
 *This ADR was generated during a WellForge spec-driven session. Review and amend before committing.*

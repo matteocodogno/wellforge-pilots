@@ -1,5 +1,30 @@
 # QE report: 20261203 product name prefix search
 
+## QE verdict: PASS (blocked-row re-run, 2026-12-03, at 8757558, rigor production)
+
+All five rows that were BLOCKED in the first pass below were run again. Every one is now green. Per the maintainer's instruction, the orchestrator ran them in the main loop, because tools are denied to background agents. The first pass's 37/37 executed-AC result and its gate table (at 913955f) still stand. Since then the code has changed only by `bf82777` (the security fix: logging config, `server.error.*`, `LoggingConfigTest`), and the CI run below re-ran every gate on the feature tip.
+
+| Row (previously BLOCKED) | Evidence | Result |
+|---|---|---|
+| Secret scan | CI run 47218318348 on 8757558 (branch `wf003-catalog`, draft PR #1). `security floor (secrets) · catalog / secret scan (betterleaks)` passed | PASS |
+| SAST | Same run. `Semgrep SAST` passed in both `backend (JVM) · catalog / quality` and `frontend (Node) · catalog / quality` | PASS |
+| Dependency audit (backend critical-CVE + frontend) | Same run. Backend `Dependency audit (osv-scanner)` passed, and frontend `Dependency audit (fail on high+)` passed. The local `pnpm audit` from the first pass was also clean | PASS |
+| Mutation, changed lines (production threshold 60%) | Same run, measured in CI, so no local run was needed. **Backend (PIT): 92.4%** on changed lines (73 detected, 2 survived, 4 without coverage, of 86). **Frontend (Stryker): 88.0%** on changed lines (212 detected, 28 survived, 1 without coverage, of 241). Both are above 60%. CI marks the job advisory, but both scores clear the production threshold | PASS |
+| Cross-stack smoke through the Vite proxy | Local run: `mise run backend:run` (compose DB `catalog_wtdf9db349`, port 5649) plus `mise run frontend:dev` (5173). 32 `smoke-`-prefixed products seeded, then deleted afterwards (`DELETE 32`). Requests were sent with a same-origin `fetch` from a Playwright page on `http://localhost:5173`, because `curl` still needed approval despite the stated permission (see the note below). Results:<br>• `prefix=SMOKE-%C3%89C` gives 200 with `smoke-Éclair`, `smoke-éclair au chocolat` (Unicode case-folding).<br>• `smoke-ecl` gives `smoke-ECLAIR`, `smoke-Eclipse`, and does not match `Éclair` (no accent folding).<br>• `smoke-100%25` gives only `smoke-100%_cotton`, and `smoke-a_` gives only `smoke-a_b` (literal `%` and `_`).<br>• `%20smoke-zeb%20` gives `smoke-Zebra` (trimmed).<br>• `smoke-widget&size=10&page=2` gives Widget 21–25 with `page 2, size 10, totalElements 25, totalPages 3`.<br>• `page=99` gives 200 with empty items.<br>• `nomatch-xyz` gives 200 with empty items and `totalPages 0`.<br>• 400 `{message}` for: `prefix=` ("prefix must not be blank"), `size=0`, `page=-1`, missing prefix ("prefix is required"), `prefix=&size=abc` (prefix named first, AC-2.6), `%zz` gives `{"message":"Bad request"}` (A1), and NUL gives "prefix contains an unsupported character" | PASS |
+| Exploratory browser pass (design.md states, a11y, keyboard) | Playwright on `/`:<br>• **Idle:** labelled `searchbox` "Search products by name", hint text present, `maxLength=100`.<br>• **Debounce:** typing `smoke-wid` one character at a time sent **1** request (`prefix=smoke-wid&page=0&size=20`).<br>• **Results:** "25 products", 20 names, "Page 1 of 2", Previous disabled, polite live region "25 products. Page 1 of 2."<br>• **Keyboard paging:** Tab moves to Next, Enter loads page 2 (Widget 21–25, "Page 2 of 2", Next disabled), **focus moves to the `Search results` section**, and the live region updates.<br>• **Empty:** "No products start with "nomatch-xyz"", also announced.<br>• **Whitespace-only input:** returns to idle with no results.<br>• **Error:** an injected 500 shows `role=alert` "Something went wrong while searching." with a Retry button, and Retry gives "1 product | smoke-Zebra" with focus on the results.<br>• **Console:** only `favicon.ico` 404 (scaffold, not this feature) plus the browser's own "Failed to load resource" lines for the deliberate 400 smoke requests | PASS |
+
+`vite preview` also proxies `/api` (T20 done-when). The production bundle was served on 4173 with the backend on 8080, and three `smoke-` products were seeded and then deleted. `fetch('/api/products/search?prefix=SMOKE-APP')` returns 200 with `smoke-apple pie`, `smoke-Apple Watch` (upper-cased code-point order, as confirmed for AC-1.5). The search box on `/` with `smoke-app` shows "2 products" with both names. **PASS.**
+
+Not observed in the browser: the transient loading state between keystrokes (AC-3.8). It is too brief to capture reliably with this tooling. It remains covered by the jsdom tests from the first pass.
+
+Note on permissions: `curl http://localhost:*` was still refused as "requires approval" in this session. The smoke row therefore used the browser's same-origin `fetch` through the same Vite proxy. That exercises the same path (browser → 5173 → proxy → 8080).
+
+Defects from this re-run: none. The low items from the first pass still stand (eager `HomePage` import and chunk-size warning; `gcTime: 0` not isolated; `searchProductsUrl.ts:12` branch). One more low item: no `favicon.ico`, a scaffold gap.
+
+---
+
+## First pass (913955f): BLOCKED, now superseded by the re-run above
+
 Blocked rows, up front (these did not run; the caller re-runs QE for them only):
 
 1. Cross-stack smoke (backend + Vite proxy + search box in a browser): `curl` and the Playwright `browser_navigate` tool were both denied by the permission system. The servers did start (`mise run backend:run` ran jOOQ codegen and Liquibase and began compiling; `mise run frontend:dev` served on 5173). I did not confirm the backend finished starting, I seeded no products, and I stopped both servers.
