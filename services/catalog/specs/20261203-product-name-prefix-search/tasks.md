@@ -34,7 +34,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T6: [backend] Implement `ProductSearchService` (totals, page skipping) — refs: AC-1.6, AC-1.7, AC-2.7 — deps: T3, T5
   - touch: `backend/src/main/kotlin/com/example/catalog/products/services/**`, `backend/src/test/kotlin/com/example/catalog/products/services/**`
   - done when: `ProductSearchServiceTest` (BU4, MockK repo) passes via `cd backend && mvn -q test -Dtest=ProductSearchServiceTest`: `totalPages` at totals 0/1/20/21/45, page query not called at `total == 0` or `offset >= total`, repository failures propagate unchanged
-- [ ] T7: [backend] Add `GET /api/products/search` controller — refs: AC-1.6, AC-2.8, AC-2.9 — deps: T3, T4, T6
+- [x] T7: [backend] Add `GET /api/products/search` controller — refs: AC-1.6, AC-2.8, AC-2.9 — deps: T3, T4, T6
   - touch: `backend/src/main/kotlin/com/example/catalog/products/presentation/**`, `backend/src/test/kotlin/com/example/catalog/products/presentation/**`
   - done when: `ProductSearchControllerTest` (BU5) passes via `cd backend && mvn -q test -Dtest=ProductSearchControllerTest` (fold: 200 body shape, 400 `{message}` only, 500 `Internal error`) and `mise run backend:test` shows `ModularityTest` green
 - [ ] T8: [backend] Add `ProductSearchIT` end-to-end over real HTTP (and move the IT base to `RANDOM_PORT`) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7, AC-2.8, AC-3.11 (backend half of the cross-stack fixture) — deps: T2, T5, T6, T7
