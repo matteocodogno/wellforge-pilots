@@ -24,3 +24,17 @@ Agent `DECISIONS:` blocks, appended by the orchestrator verbatim in substance.
 - default: `buildSearchUrl` takes an optional base defaulting to `config.apiBaseUrl`. (T12)
 - default: results region is `<section aria-label="Search results" tabIndex={-1}>` (also a landmark). (T18)
 - default: announcer empty during loading/error; empty message appears both visibly and in the announcer; tests scope queries to the results region. (T17, T18)
+
+## Backend T21, T8, T9 (wellforge:backend-dev) — 2026-12-03
+
+- default: `ApiErrorAttributes` matches on the `ERROR_STATUS_CODE` request attribute and a `/api` or `/api/` URI prefix after stripping the context path. Where: `ApiErrorAttributes.kt`.
+- default: the override returns `MutableMap<String, Any?>`, as the Boot 4 `DefaultErrorAttributes` signature requires. Where: `ApiErrorAttributes.kt`.
+- default: BU8 delegation cases assert key presence and `status`, not full maps (volatile `timestamp`). Where: `ApiErrorAttributesTest.kt`.
+- assumption: BI2 asserts the log contains "Database error" and "products". Where: `ProductSearchFailureIT.kt`.
+- scope: the `%zz` probe edit was committed with T8, not T21 (it is T8's file). Commits `146fa8f`, `4518471`.
+
+## Security fix round 1 (wellforge:backend-dev) — 2026-12-03
+
+- assumption: the `local` profile is activated only via `-Dspring-boot.run.profiles=local` on the backend `run`/`dev` mise tasks. Where: `backend/mise.toml`.
+- scope: `LoggingConfigTest` reads the YAML files directly (no Spring context, unit lane).
+- scope: control-character rejection in `parsePrefix` NOT implemented; it is a maintainer scope decision.

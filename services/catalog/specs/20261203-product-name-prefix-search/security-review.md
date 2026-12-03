@@ -43,3 +43,17 @@ verdict: FAIL
 
 ## Required before PASS
 1. F1 (medium): stop logging inlined bind values at DEBUG outside local dev (and, optionally, reject control characters in `prefix` with tests).
+
+## Re-verification — fix round 1 (bf82777), 2026-12-03
+
+Fresh `wellforge:owasp-reviewer` dispatch, static read. **Verdict: PASS** — 0 critical · 0 high · 0 medium · 4 low.
+
+| Finding | Status |
+|---|---|
+| F1 (medium) | **Resolved**: DEBUG levels moved to `application-local.yml`, activated only by `backend:run`/`backend:dev`; base `com.example.catalog: INFO`; pinned by `LoggingConfigTest`. |
+| F2 (low) | Open, low: no rate limiting (accepted non-goal; gateway). |
+| F3 (low) | Open, low: `GlobalExceptionHandler.kt:34` logs the jOOQ `DataAccessException` message (SQL with `?` placeholders + Postgres text, possibly DETAIL); no known input puts a raw prefix there. |
+| F4 (low) | **Resolved**: `server.error.include-*` pinned to `never` (`application.yml:36-41`), tested. |
+| Residual (low) | `parsePrefix` still accepts CR/LF/control chars: defence in depth, deferred to the maintainer as a scope decision. |
+
+Process note: "never enable `local` in a deployed environment" is enforced only by a comment and a file-content test; whoever adds deployment config must carry it over.

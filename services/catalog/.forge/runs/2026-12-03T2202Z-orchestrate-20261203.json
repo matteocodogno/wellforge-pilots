@@ -1,0 +1,44 @@
+{
+  "schema": "wellforge-run/v3",
+  "run_id": "2026-12-03T2202Z-orchestrate-20261203",
+  "command": "orchestrate",
+  "feature": "20261203-product-name-prefix-search",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "plugin_version": "2.78.1",
+  "terse": false,
+  "control_run_id": null,
+  "started": "2026-12-03T22:02:31Z",
+  "finished": "2026-12-03T22:23:46Z",
+  "gates": [
+    {"gate": "drift-amendment", "decision": "approved", "by": "maintainer", "date": "2026-12-03", "notes": "Plan A1-A4 (ApiErrorAttributes, collation predicate, jOOQ lower-case names, mockk-jvm)."}
+  ],
+  "agents": [
+    {"agent": "wellforge:architect", "stage": "plan-amend", "outcome": "ok", "artifact": "specs/20261203-product-name-prefix-search/plan.md", "notes": "A1-A4 + tasks re-sync (T21 added, T8 deps T21). Commit 1720f3c."},
+    {"agent": "wellforge:backend-dev", "stage": "implement", "tasks": ["T21", "T8", "T9"], "outcome": "ok", "notes": "146fa8f, 4518471, 913955f; 71 unit + 25 IT green."},
+    {"agent": "wellforge:owasp-reviewer", "stage": "security", "outcome": "fail", "artifact": "specs/20261203-product-name-prefix-search/security-review.md", "notes": "F1 medium log injection (jOOQ DEBUG in base config); 3 low."},
+    {"agent": "wellforge:quality-engineer", "stage": "qe", "outcome": "blocked", "artifact": "specs/20261203-product-name-prefix-search/qe-report.md", "notes": "37/37 AC PASS; gates green; coverage BE 95.8% lines, FE 100/99.03; BLOCKED rows: cross-stack smoke (curl denied), browser pass (Playwright denied), mutation (install denied), CI secret-scan/SAST (gh denied, branch unpushed), backend CVE audit (no tooling). Commit 4f093bf."},
+    {"agent": "wellforge:backend-dev", "stage": "fix-round-1", "outcome": "ok", "notes": "Security F1+F4 fixed, bf82777."},
+    {"agent": "wellforge:owasp-reviewer", "stage": "security-reverify", "outcome": "pass", "notes": "F1, F4 resolved; F2, F3, control-char residual low."}
+  ],
+  "drift_events": [
+    {"source": "wellforge:backend-dev", "task": "T8", "owner": "architect", "status": "resolved", "resolution": "plan amendment A1-A4 approved by maintainer"}
+  ],
+  "worktree": {"mode": "sequential", "reason": "carried over from the prior run's preflight"},
+  "collision_events": [],
+  "env_faults": [
+    "QE: curl and Playwright browser_navigate denied (cross-stack smoke, browser pass)",
+    "QE: mutation tooling install denied",
+    "QE: gh denied; branch never pushed (by instruction), so no CI secret-scan/SAST run exists",
+    "owasp-reviewer: file write denied (orchestrator saved its report)"
+  ],
+  "fix_rounds": 1,
+  "verdicts": {
+    "qe": "BLOCKED",
+    "security": "PASS",
+    "eval": null
+  },
+  "security": {"dispatched": true, "matched_rules": ["**/db/changelog/**", "**/*Controller*.kt"], "notes": ["F2 low: no rate limiting (non-goal)", "F3 low: DataAccessException message logged at ERROR", "low: parsePrefix accepts control characters (maintainer scope decision)"]},
+  "result": "blocked",
+  "stopped_at": "QE BLOCKED on environment rows; eval not dispatched; /wellforge:done not run; T20 unchecked"
+}
