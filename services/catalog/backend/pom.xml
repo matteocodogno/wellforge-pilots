@@ -213,6 +213,13 @@
                 <configuration>
                     <excludes>
                         <exclude>**/common/model/Result*</exclude>
+                        <!-- Generated jOOQ (tables, records, Keys, Public...) is emitted by
+                             `mise run backend:generate` and never hand-edited. Most of its
+                             getters/setters are never called, so it would count as missed
+                             lines on every schema change, and a test that calls generated
+                             accessors to lift the number cannot fail. This changes what is
+                             measured, not the threshold. -->
+                        <exclude>**/catalog/dal/jooq/**</exclude>
                     </excludes>
                 </configuration>
             </plugin>
