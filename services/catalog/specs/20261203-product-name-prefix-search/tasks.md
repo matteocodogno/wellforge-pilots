@@ -6,12 +6,12 @@ synced: 2026-12-03
 
 # Tasks: Product search by name prefix
 
-Contract: `plan.md` (approved, production). Task text names plan sections and test ids
+Contract: `plan.md` (approved, production; amended 2026-12-03, amendments A1-A4). Task text names plan sections and test ids
 (BU1-BU7, BI1-BI2, FU1-FU3, FC1-FC3) instead of repeating them. `design.md` (draft) supplies
 copy, layout and the two a11y additions (`SearchAnnouncer`, `useResultsFocus`).
 
 Two independent tracks (no `deps:` edge crosses between them until T20):
-**backend** T1 -> T2, T3, T4 -> T5 -> T6 -> T7 -> T8 -> T9; **frontend** T10, T11, T12 ->
+**backend** T1 -> T2, T3, T4 -> T5 -> T6 -> T7 -> T21 -> T8 -> T9; **frontend** T10, T11, T12 ->
 T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 
 ## Backend track
@@ -37,9 +37,12 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T7: [backend] Add `GET /api/products/search` controller — refs: AC-1.6, AC-2.8, AC-2.9 — deps: T3, T4, T6
   - touch: `backend/src/main/kotlin/com/example/catalog/products/presentation/**`, `backend/src/test/kotlin/com/example/catalog/products/presentation/**`
   - done when: `ProductSearchControllerTest` (BU5) passes via `cd backend && mvn -q test -Dtest=ProductSearchControllerTest` (fold: 200 body shape, 400 `{message}` only, 500 `Internal error`) and `mise run backend:test` shows `ModularityTest` green
-- [ ] T8: [backend] Add `ProductSearchIT` end-to-end over real HTTP (and move the IT base to `RANDOM_PORT`) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7, AC-2.8, AC-3.11 (backend half of the cross-stack fixture) — deps: T2, T5, T6, T7
+- [ ] T21: [backend] Return only `{message}` for container-level 400s under `/api/**` (`ApiErrorAttributes`) — refs: AC-2.8 (plan amendment A1; R5 realised) — deps: T4, T7
+  - touch: `backend/src/main/kotlin/com/example/catalog/common/web/ApiErrorAttributes.kt`, `backend/src/test/kotlin/com/example/catalog/common/web/ApiErrorAttributesTest.kt`
+  - done when: `cd backend && mvn -q test -Dtest=ApiErrorAttributesTest` passes (BU8: `/api/products/search` and `/api` with status 400 -> exactly `{"message":"Bad request"}`, also when the exception/message attributes contain `org.apache`, `select`, `%zz`; 404 and 500 under `/api` and 400 on `/` and `/apix/x` -> delegated default keys; context path `/ctx` + `/ctx/api/x` -> matched); the existing BI1 probe passes via `cd backend && mvn -q --no-transfer-progress test-compile failsafe:integration-test failsafe:verify -Dit.test='ProductSearchIT#malformed*'` (status 400, body keys exactly `[message]`; T21 runs that file, it does not edit it: it is T8's work in progress, uncommitted in this worktree, so dispatch T21 here or after that work is committed); `mise run backend:test` green including `ModularityTest`; `mise run backend:lint` clean
+- [ ] T8: [backend] Add `ProductSearchIT` end-to-end over real HTTP (and move the IT base to `RANDOM_PORT`) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7, AC-2.8, AC-3.11 (backend half of the cross-stack fixture) — deps: T2, T5, T6, T7, T21
   - touch: `backend/src/test/kotlin/com/example/catalog/AbstractIntegrationTest.kt`, `backend/src/test/kotlin/com/example/catalog/products/ProductSearchIT.kt`
-  - done when: `mise run backend:test:integration` is green including `ProductSearchIT` (every AC row of plan BI1, the `100% & #+é` raw-URI fixture, the single-key-`message` helper on every 400, the `EXPLAIN` with `enable_seqscan = off` using `products_name_prefix_idx`, the `prefix=%zz` probe) and `DatabaseIsolationIT` still green; if the `%zz` probe shows a foreign-shaped 400, stop and raise plan R5 as drift
+  - done when: `mise run backend:test:integration` is green including `ProductSearchIT` (every AC row of plan BI1, the `100% & #+é` raw-URI fixture, the single-key-`message` helper on every 400, the `EXPLAIN` with `enable_seqscan = off` using `products_name_prefix_idx`, the `prefix=%zz` probe asserting the exact body `{"message":"Bad request"}` through the AC-2.8 helper, per plan amendment A1 / T21) and `DatabaseIsolationIT` still green
 - [ ] T9: [backend] Add `ProductSearchFailureIT` (real SQL failure -> generic 500, cause logged) — refs: AC-2.9 — deps: T4, T8
   - touch: `backend/src/test/kotlin/com/example/catalog/products/ProductSearchFailureIT.kt`
   - done when: `mise run backend:test:integration` is green including `ProductSearchFailureIT` (BI2): after `ALTER TABLE products RENAME TO products_offline` the endpoint returns exactly `{"message":"Internal error"}`, the captured log holds the cause, the body does not, and the table is renamed back in `@AfterEach`
@@ -106,7 +109,7 @@ AC -> tasks (every AC has at least one task; T20 verifies all and is omitted bel
 | AC-2.5 | T3, T8 | AC-4.4 | T15, T18 |
 | AC-2.6 | T3, T8 | AC-4.5 | T13, T15, T16, T18 |
 | AC-2.7 | T6, T8 | AC-4.6 | T15, T17, T18 |
-| AC-2.8 | T3, T7, T8 | AC-4.7 | T12, T15, T18 |
+| AC-2.8 | T3, T7, T21, T8 | AC-4.7 | T12, T15, T18 |
 | AC-2.9 | T4, T5, T7, T9 | | |
 
 Tasks with no AC of their own (flagged, each justified in its line): T1 (build fix), T10 (test
@@ -124,6 +127,8 @@ infrastructure), T20 (closing gate). T2, T11 and T17 carry indirect refs, also s
 | `.../products/**` (api, dal, services, presentation) | T3, T5, T6, T7 | Disjoint sub-directories, plus a declared chain T3 -> T5 -> T6 -> T7 (each consumes the previous contract). `products/package-info.java` is T3 only. |
 | `.../products/ProductSearchIT.kt`, `ProductSearchFailureIT.kt` | T8, T9 | Distinct files, ordered T9 `deps: T8` (shared IT base). |
 | `GlobalExceptionHandler.kt` and its test | T4 only | T4 has `deps: none`, but T7 and T9 depend on it for the logging contract. |
+| `backend/src/{main,test}/kotlin/com/example/catalog/common/web/*` | T4 (`GlobalExceptionHandler*`), T21 (`ApiErrorAttributes*`) | Distinct files named explicitly, so no `touch:` overlap; T21 `deps: T4` anyway (same package, same `{message}` shape). |
+| `.../products/ProductSearchIT.kt` (run, not edited, by T21) | T8 (edits), T21 (runs the `%zz` probe) | Ordered T8 `deps: T21`. The file is T8's uncommitted work in progress; T21 must see it (same worktree, or after it is committed). |
 | `frontend/package.json`, `frontend/pnpm-lock.yaml` | T10 only | T10 is the one task that touches dependencies, so the lockfile has one writer. |
 | `frontend/src/features/product-search/types.ts` | T12 only | Later tasks import from it; if one needs a new type that is drift against T12, not an unplanned shared edit. Both `SearchView` and the constants are therefore created in T12. |
 | `frontend/src/features/product-search/{utils,hooks,components}/*` | T12/T13 (utils), T14/T15/T17 (hooks), T16/T17/T18 (components) | Listed by explicit file name, not by directory glob, so the sets are disjoint. No barrel or index file exists. |
@@ -134,6 +139,12 @@ infrastructure), T20 (closing gate). T2, T11 and T17 carry indirect refs, also s
 Backend and frontend `touch:` sets are fully disjoint: no backend task edits root `mise.toml`.
 
 ## Notes
+
+- Re-synced 2026-12-03 against plan amendments A1-A4 (backend-dev drift on T8, approved by the
+  maintainer). A1 adds T21 (the next free ID; existing IDs and checked boxes are unchanged) and
+  makes T8 depend on it. A2 (predicate with `COLLATE "C"` on both `LIKE` operands), A3 (jOOQ
+  lower-case name rendering in `common/config/CommonConfiguration.kt`) and A4 (`mockk-jvm`) are
+  already implemented in T5/T6 and get no task.
 
 - `docs/adr/20261203-*.md` (the five ADR candidates from the plan) already exist in the working
   tree, untracked. They are not a task here: committing them, and the AGENTS.md index line the

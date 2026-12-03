@@ -3,6 +3,8 @@ spec: 20261203
 status: approved
 approved: 2026-12-03
 approved_by: maintainer
+amended: 2026-12-03
+amendment_approved_by: maintainer
 ---
 
 # Plan: Product search by name prefix
@@ -22,8 +24,9 @@ exposes one capability: `ProductSearchApi.search(query)`. The HTTP edge
 `Result<ProductSearchQuery>`. The service runs a count and a page query through a jOOQ
 repository. The controller then folds the `Result` into `200 ProductSearchPage` or into
 the existing `DomainError.toResponse()` `{ "message" }` body. Matching is done **in
-Postgres** as `upper(name COLLATE "und-x-icu") COLLATE "C" LIKE upper(<escaped prefix>) || '%'`,
-backed by an expression index on the same key. The frontend adds a `product-search` feature
+Postgres** as `upper(name COLLATE "und-x-icu") COLLATE "C" LIKE (upper(<escaped prefix> COLLATE "und-x-icu") COLLATE "C") || '%'`
+(the same key on both sides; spelling corrected by amendment A2), backed by an expression index
+on the same key. The frontend adds a `product-search` feature
 slice, rendered on the existing `/` route in place of the scaffold text (D5). It talks to the
 API **same-origin**: a Vite proxy forwards `/api` in dev and preview, so no CORS is needed.
 
@@ -81,8 +84,10 @@ fallback, recorded as drift.
 | `K/products/services/ProductSearchService.kt` | `@Service`, implements `ProductSearchApi`: `count.flatMap { total -> pageWithin(total) }.map { ProductSearchPage.of(...) }`. Skips the page query when `total == 0` or `offset >= total` (AC-1.7, AC-2.7). |
 | `K/products/presentation/ProductSearchController.kt` | `@RestController @RequestMapping("/api/products")`, `@GetMapping("/search")`; three `@RequestParam(name = "...", required = false) String?` params; `ProductSearchQuery.parse(...).flatMap(api::search).fold({ ResponseEntity.ok(it) }, { it.toResponse() })` (the skill's controller pattern) |
 | `K/common/web/GlobalExceptionHandler.kt` (**changed**) | `DomainError.toResponse()` now logs `DatabaseError`/`UnexpectedError` at `error` with their `cause` before returning `500 {"message":"Internal error"}`. The exception path (`handleDatabase` / `handleUnexpected`) already logs; the `Result` path did not, and AC-2.9 needs the failure logged. Logging lives in the one mapping function, so no controller can forget it. |
+| `K/common/web/ApiErrorAttributes.kt` (**new, amendment A1**) | `@Component` extending Boot's `DefaultErrorAttributes`. On the `/error` dispatch of a request whose original URI is under `/api/` and whose status is 400, returns exactly `{"message":"Bad request"}`; everything else delegates to `super`. See "Container-level 400s under `/api`" below. |
+| `K/common/config/CommonConfiguration.kt` (**changed, amendment A3**) | A `DefaultConfigurationCustomizer` bean applies `Settings.withCatalogDefaults()` = `withRenderNameCase(RenderNameCase.LOWER)` to the auto-configured `DSLContext` (tests that render SQL reuse the same extension). The generated classes come from the H2 mirror and name `"PRODUCTS"."NAME"`; the Postgres table is `products.name`. |
 | `backend/src/main/resources/db/changelog/changes/002-create-products-postgres.sql` / `002-create-products-h2.sql` | Schema, see Data model |
-| `backend/pom.xml` (**changed**) | compile `src/main/java` (above); JaCoCo excludes generated jOOQ (Test strategy, Coverage) |
+| `backend/pom.xml` (**changed**) | compile `src/main/java` (above); JaCoCo excludes generated jOOQ (Test strategy, Coverage); MockK dependency is `io.mockk:mockk-jvm`, not `mockk` (amendment A4: the 1.13.14 `mockk` jar is an empty multiplatform stub) |
 
 `ProductSearchApi` is kept although only this module's controller uses it today, and its
 interface is as wide as the service. The skill requires an `api/` interface for every module,
@@ -103,6 +108,11 @@ GET /api/products/search?prefix=..&page=..&size=..
       → ProductRepository.findByNamePrefix       (skipped when total == 0 or offset >= total)
       → ProductSearchPage.of(items, query, total)
   → fold: Success → 200 ProductSearchPage | Failure → DomainError.toResponse() (logs 5xx) → 400/500 {message}
+
+GET /api/**?<malformed %-sequence>   (e.g. prefix=%zz; amendment A1)
+  → Tomcat cannot decode the query string → 400, before any controller code runs
+  → error dispatch to /error (Spring Boot BasicErrorController)
+  → ApiErrorAttributes: original URI under /api/ and status 400 → 400 {"message":"Bad request"}
 ```
 
 **Why validation is one ordered parser over raw strings, not typed `@RequestParam Int` +
@@ -145,6 +155,52 @@ snapshot but is harder to read and to unit-test, and nothing writes products in 
 (D1), so the two statements cannot disagree. Revisit when an import or write feature lands
 (Risks R10).
 
+**Container-level 400s under `/api` (amendment A1; AC-2.8; R5 realised).** Tomcat 11 refuses a
+query string with a malformed percent-sequence (`prefix=%zz`) with its own 400 when the
+parameters are first parsed, so neither the controller nor `ProductSearchQuery.parse` runs. The
+body is then rendered by Spring Boot's `/error` dispatch (`BasicErrorController` +
+`ErrorAttributes`) as `{timestamp,status,error,path}`. The T8 probe observed exactly that, and it
+breaks AC-2.8. Mechanism: one `ErrorAttributes` bean in `common/web`,
+`ApiErrorAttributes : DefaultErrorAttributes`, overriding `getErrorAttributes(webRequest, options)`:
+- it reads the original URI from `RequestDispatcher.ERROR_REQUEST_URI` (context path stripped)
+  and the status from `RequestDispatcher.ERROR_STATUS_CODE`;
+- URI equal to `/api` or starting with `/api/`, **and** status 400 → `mapOf("message" to "Bad request")`.
+  The string is fixed: no exception message, no echo of the query string, no path;
+- anything else → `super.getErrorAttributes(webRequest, options)`, unchanged.
+
+`ErrorMvcAutoConfiguration` backs off its own `DefaultErrorAttributes` when an `ErrorAttributes`
+bean exists (`@ConditionalOnMissingBean`). `BasicErrorController` takes the status from the
+request, not from the map, so only the body changes. Extending `DefaultErrorAttributes` keeps its
+`HandlerExceptionResolver` role (it records the exception for the error dispatch). Spring Boot 4
+moved these types into its split modules (`org.springframework.boot.webmvc.error.*`; Boot 3 had
+`org.springframework.boot.web.servlet.error.*`): confirm the package against the resolved jar.
+
+Scope is deliberately narrow: status 400 only, `/api/**` only. 404/405 under `/api` and every
+non-API path keep Spring's default body (API contracts lists them as unchanged). Any 400 that
+reaches `/error` under `/api/**` gets this body, including a future MVC `sendError(400)`. That is
+the `ErrorResponse(message)` shape every `common/web` mapping already returns, not a new rule;
+status codes do not change. The message cannot name a parameter, because the container rejects
+the whole query string before any parameter exists. AC-2.6 ("names the first invalid parameter")
+is read as applying to parameters that decode: `prefix=%zz&size=abc` → `Bad request`. If the
+maintainer reads AC-2.6 otherwise, that is a spec clarification.
+
+Rejected: (a) a custom `ErrorController` replacing `BasicErrorController`. It would own `/error`
+for the whole app, HTML included, to change one body. (b) `server.error.include-*` properties.
+They can drop `message`/`exception`/`trace`/`errors`, but never `timestamp,status,error,path`.
+(c) A servlet `Filter` that pre-validates percent-encoding. That is a second decoder that must
+agree with Tomcat's forever (knowledge in two places). (d) An `@ExceptionHandler` in
+`GlobalExceptionHandler`. The rejection is the container's, it may never pass through a handler,
+and the ADR below names a shared framework-exception handler as the shape to avoid.
+
+**Fit with ADR 20261203-query-parameters-parsed-as-domain-input: no contradiction.** The ADR
+governs how *decodable* parameters are bound and validated: raw `String?`, one ordered parser,
+no framework conversion or rejection ahead of the domain rules. `ApiErrorAttributes` binds
+nothing, validates nothing and decides no order. It only shapes the body of a rejection that
+happens before binding exists. The ADR's own Risks entry anticipates it ("customise the error
+response for `/api/**` only ... a deliberate deviation to record"), and this amendment is that
+record. Read the ADR's "no framework exception handler is added" as "no framework handler decides
+parameter validity or error order". Normalising the body of a container rejection is outside it.
+
 ### Case-insensitive prefix match (the core decision, ADR candidate 1)
 
 Predicate and ordering (jOOQ renders this; the shape is binding, the jOOQ spelling is not):
@@ -152,12 +208,19 @@ Predicate and ordering (jOOQ renders this; the shape is binding, the jOOQ spelli
 -- key(x) := upper(x COLLATE "und-x-icu") COLLATE "C"
 SELECT id, name FROM products
 WHERE  upper(name COLLATE "und-x-icu") COLLATE "C"
-       LIKE upper(CAST(:escapedPrefix AS text) COLLATE "und-x-icu") || '%' ESCAPE '\'
+       LIKE (upper(CAST(:escapedPrefix AS text) COLLATE "und-x-icu") COLLATE "C") || '%' ESCAPE '\'
 ORDER  BY upper(name COLLATE "und-x-icu") COLLATE "C", id
 LIMIT  :size OFFSET :offset;
 
 SELECT count(*) FROM products WHERE <same predicate>;
 ```
+As `ProductRepository` renders it, verified on Postgres 16 (amendment A2):
+`upper(name collate "und-x-icu") collate "C" like (upper(cast(? as text) collate "und-x-icu") collate "C") || '%' escape '\'`.
+The pattern side needs its own `COLLATE "C"`. Without it, `upper(… COLLATE "und-x-icu")` carries
+an explicit ICU collation through `||`, and Postgres rejects the `LIKE` with
+`collation mismatch between explicit collations "C" and "und-x-icu"`. That was the original plan
+spelling. jOOQ renders identifiers in lower case (A3); the generated classes otherwise address
+`"PRODUCTS"`.
 - **Escaping (AC-1.8):** the prefix is trimmed and validated, then `escapeLikePattern` runs in
   Kotlin, and the result is **bound** (never inlined) as the pattern's literal part. `upper()`
   leaves `\`, `%` and `_` unchanged, so folding after escaping is safe. The only wildcard in the
@@ -177,7 +240,8 @@ SELECT count(*) FROM products WHERE <same predicate>;
   root locale (`σ` and `ς` → `Σ`). It also maps `ß` → `SS` on both sides, which is still case
   ignoring and still does not fold accents (`é` → `É`, never `E`), so D3 holds.
 - **`COLLATE "C"` on the folded key.** Postgres can turn `LIKE 'ABC%'` into a btree range scan
-  only under a C (byte-order) collation. The same key gives a deterministic, locale-independent
+  only under a C (byte-order) collation. Both `LIKE` operands carry it: the pattern is the same
+  key computed over the prefix (A2). The same key gives a deterministic, locale-independent
   sort for AC-1.5: code-point order of the upper-cased name, ties broken by `id`. One index
   serves the filter, the order, and `LIMIT`/`OFFSET`.
 
@@ -390,10 +454,15 @@ No other fields. A page past the end is `200` with `items: []` and the real tota
 
 **400** `{ "message": "<one of the exact strings above>" }`: only this key (AC-2.8).
 
+**400** `{ "message": "Bad request" }`: only this key (AC-2.8, amendment A1), when the servlet
+container cannot decode the query string (malformed percent-encoding, e.g. `prefix=%zz`). The
+request is rejected before the controller runs, so no parameter rule applies and none is named.
+
 **500** `{ "message": "Internal error" }`: for any database or unexpected failure. The cause is
 logged at `error` with its stack trace and never returned (AC-2.9).
 
 Not part of this contract (Spring defaults, unchanged): other methods → 405, other paths → 404.
+Their bodies stay Spring's default; only 400s under `/api/**` are reshaped (A1).
 
 ### Cross-stack contract fixtures (pinned in tests on both sides)
 
@@ -412,12 +481,13 @@ Not part of this contract (Spring defaults, unchanged): other methods → 405, o
 |---|---|---|---|
 | BU1 | unit (surefire) | `KT/products/api/dto/ProductSearchQueryTest.kt` | parse: defaults, trim, bounds, exact messages, first-failure ordering |
 | BU2 | unit | `KT/products/dal/LikePatternTest.kt` | escaping table, including `\` before `%`/`_` |
-| BU3 | unit | `KT/products/dal/ProductRepositoryTest.kt` | jOOQ `MockDataProvider`/`MockConnection` (POSTGRES dialect). The rendered SQL contains the ICU `upper(... collate "und-x-icu")`, `collate "C"`, `like ... escape '\'` and `order by <key>, id`; the binds are the escaped prefix, limit and offset. Row → `ProductSummary` mapping. `DataAccessException` → `DatabaseError`. |
+| BU3 | unit | `KT/products/dal/ProductRepositoryTest.kt` | jOOQ `MockDataProvider`/`MockConnection` (POSTGRES dialect). The rendered SQL contains the ICU `upper(... collate "und-x-icu")` on both sides, `collate "C"` on both `LIKE` operands (A2), `like ... escape '\'` and `order by <key>, id`; the binds are the escaped prefix, limit and offset. Row → `ProductSummary` mapping. `DataAccessException` → `DatabaseError`. |
 | BU4 | unit | `KT/products/services/ProductSearchServiceTest.kt` (MockK repo) | `totalPages` math; page query skipped at `total == 0` and `offset >= total`; failures propagate unchanged |
 | BU5 | unit | `KT/products/presentation/ProductSearchControllerTest.kt` (plain object, MockK `ProductSearchApi`) | fold → 200 body / 400 `{message}` / 500 `Internal error` |
 | BU6 | unit | `KT/common/web/GlobalExceptionHandlerTest.kt` (extended) | `toResponse()` logs 5xx with the cause (`OutputCaptureExtension`), returns the generic body |
 | BU7 | unit | `KT/ModularityTest.kt` (extended) | `products` has no illegal dependencies; `common` and `dal` are OPEN (the prerequisite) |
-| BI1 | integration (failsafe, Testcontainers `postgres:16-alpine`) | `KT/products/ProductSearchIT.kt` | End to end over **real HTTP** (`webEnvironment = RANDOM_PORT`, JDK `HttpClient`, raw URIs, so Tomcat's own query decoding is under test). Also an `EXPLAIN` with `enable_seqscan = off` showing `products_name_prefix_idx` is usable by the search statement. |
+| BU8 | unit | `KT/common/web/ApiErrorAttributesTest.kt` (amendment A1) | `MockHttpServletRequest` in a `ServletWebRequest`, with the error-dispatch attributes set. (a) URI `/api/products/search`, status 400, and an `ERROR_EXCEPTION`/`ERROR_MESSAGE` whose text contains `org.apache`, `select` and `%zz` → the map is exactly `{"message":"Bad request"}`. (b) URI `/api`, 400 → same. (c) `/api/products/search` with 404 and with 500 → delegated (keys include `timestamp`, `status`, `error`, `path`). (d) `/` and `/apix/x` with 400 → delegated. (e) context path `/ctx`, URI `/ctx/api/x`, 400 → matched. |
+| BI1 | integration (failsafe, Testcontainers `postgres:16-alpine`) | `KT/products/ProductSearchIT.kt` | End to end over **real HTTP** (`webEnvironment = RANDOM_PORT`, JDK `HttpClient`, raw URIs, so Tomcat's own query decoding is under test). The `prefix=%zz` probe asserts the exact body `{"message":"Bad request"}` (A1). Also an `EXPLAIN` with `enable_seqscan = off` showing `products_name_prefix_idx` is usable by the search statement. |
 | BI2 | integration | `KT/products/ProductSearchFailureIT.kt` | Real SQL failure: `ALTER TABLE products RENAME TO products_offline` → endpoint → 500 `{"message":"Internal error"}`; the log (`OutputCaptureExtension`) contains `products` / the SQL error, and the body does not. Renamed back in `@AfterEach`. Failsafe runs classes sequentially, so no other IT sees the rename. |
 | FU1 | unit (Vitest) | `frontend/src/features/product-search/utils/searchProducts.test.ts` | URL building and encoding (fixture above); non-2xx / network / bad JSON → typed error; Schema decode of the 200 fixture |
 | FU2 | unit | `.../utils/deriveSearchView.test.ts` | every rule of `deriveSearchView`, including precedence |
@@ -458,7 +528,7 @@ at QE: `mise run dev`, then search on `/`.
 | AC-2.5 | unit + integration | BU1; BI1 | `page=0` → 200; `-1`, `abc` → 400 `page must be a non-negative integer` |
 | AC-2.6 | unit + integration | BU1; BI1 | BU1 matrix: (blank prefix, page=abc, size=0) → prefix; (ok, page=-1, size=abc) → page; (missing, size=abc) → prefix. BI1: `prefix=&size=abc` → 400 naming `prefix` (the case typed binding gets wrong); no combination yields 200 or 500. |
 | AC-2.7 | integration + unit | BI1; BU4 | 45 matches, `size=20&page=3` → 200, `items: []`, `page 3`, `45`, `3`. BU4: page query skipped. |
-| AC-2.8 | integration + unit | BI1; BU5 | Every 400 in BI1 is checked by one helper: body is a JSON object with exactly the key `message`, and the message contains none of `Exception`, `org.`, `java.`, `SQL`, `select`, `at `. Plus a probe with malformed encoding `prefix=%zz` (see Risk R5). |
+| AC-2.8 | integration + unit | BI1; BU5; BU8 | Every 400 in BI1 is checked by one helper: body is a JSON object with exactly the key `message`, and the message contains none of `Exception`, `org.`, `java.`, `SQL`, `select`, `at `. Plus a probe with malformed encoding `prefix=%zz` → 400, body exactly `{"message":"Bad request"}` (R5 realised, A1). BU8: that body for 400s under `/api/**` only, the fixed string even when the exception text holds class names or SQL. |
 | AC-2.9 | integration + unit | BI2; BU3; BU5; BU6 | BI2: real failure → 500 body exactly `{"message":"Internal error"}`, cause in captured log, not in body. BU3: SQL exception → `DatabaseError`. BU5: 500 mapping. BU6: `toResponse` logs the cause. |
 | AC-3.1 | component | FC2; FC3 | Scaffold text absent; `getByRole('searchbox', { name: 'Search products by name' })`; `user.tab()` focuses it; idle hint visible; `fetch` not called. FC3: route paths `['/']`. |
 | AC-3.2 | component + unit | FC1; FU2 | Type `"   "`, advance 1 s → `fetch` not called; hint shown; no status, alert, list or empty text |
@@ -488,7 +558,7 @@ the semantics.
 - **The JVM gate measures the unit lane only.** It runs
   `jacoco:prepare-agent test jacoco:report` by coordinates (pom.xml:200-208), so
   failsafe/Testcontainers runs (BI1, BI2) do not count. Every hand-written backend class
-  therefore has a unit test: BU1–BU6. The repository counts too, via jOOQ's `MockDataProvider`
+  therefore has a unit test: BU1–BU6, plus BU8 for `ApiErrorAttributes` (A1). The repository counts too, via jOOQ's `MockDataProvider`
   (BU3). BU3 also checks rendering (escape, collations, order), which is not padding.
 - **Exclude generated jOOQ from JaCoCo.** Add `<exclude>**/catalog/dal/jooq/**</exclude>` next
   to the existing `**/common/model/Result*` exclude (pom.xml:214-216), with a comment in the
@@ -515,7 +585,7 @@ the semantics.
 | R2 | **ICU library upgrade changes case mappings** → the expression index is stale for affected rows. | Postgres warns on a collation version mismatch; ops runs `REINDEX INDEX products_name_prefix_idx` and `ALTER COLLATION ... REFRESH VERSION`. Recorded in ADR candidate 1. |
 | R3 | **Index not used** (the query expression drifts from the index expression, or a generic prepared-statement plan cannot extract the LIKE prefix), so the D4 target is missed. The target is non-binding. | BI1's `EXPLAIN` with `enable_seqscan = off` fails if the index is unusable for the statement jOOQ renders. Custom plans fold the bound prefix into a constant; a generic plan costs more than the custom index plan, so Postgres keeps the custom one. At 100k rows even a sequential scan is tens of ms. |
 | R4 | **The `package-info` prerequisite turns out larger than one pom change.** | It is the first backend task, done when `package-info.class` exists and BU7 passes. Fallback: `@PackageInfo` Kotlin classes, recorded as drift. |
-| R5 | **Tomcat 11 rejects malformed percent-encoding** (`prefix=%zz`) with its own 400 before Spring runs. Spring Boot's `/error` body (`timestamp,status,error,path`) would then break AC-2.8 ("any 400"). | The BI1 probe shows the actual behavior on day 1. If it is a foreign-shaped 400, add an `ErrorAttributes`/`ErrorController` customization for `/api/**` that returns only `message`. That is drift, so plan.md gets updated. |
+| R5 | **Realised, mitigated by T21.** Tomcat 11 rejects malformed percent-encoding (`prefix=%zz`) with its own 400 before Spring runs. The T8 probe received Spring Boot's `/error` body (`timestamp,status,error,path`), which breaks AC-2.8 ("any 400"). | T21 adds `ApiErrorAttributes` in `common/web`: 400s under `/api/**` return exactly `{"message":"Bad request"}` (Architecture, "Container-level 400s under `/api`"). BU8 pins the scoping; the BI1 `%zz` probe pins the real-HTTP body. Residual: the message cannot name a parameter (AC-2.6 reading, flagged there). Recorded as amendment A1. |
 | R6 | **Strict AC-3.8 reading**: loading shows during each 300 ms debounce, so results flash between keystrokes. | It is the only reading under which "what is shown always corresponds to the text currently in the input" holds. Flagged for the plan gate; the design stage can soften visuals, not behavior. |
 | R7 | **`VITE_API_BASE_URL` changes meaning** (absolute URL → `/`); a deployment that serves the bundle without routing `/api` breaks. | No deployment exists in this repo. ADR candidate 2 records the requirement. `vite preview` has the proxy too, so a production-build smoke test works locally. |
 | R8 | **Changelog counter collision**: a parallel feature also creates `002-*`. | Tasks list `touch: backend/src/main/resources/db/changelog/changes/*` (spec-driven skill), so the dispatcher serializes them. Changeset ids differ by slug, so both still run. |
@@ -542,7 +612,9 @@ Surfaces to review:
    note it as accepted.
 3. **Information leakage (A05/A09).** 400 bodies carry only fixed messages and never echo input
    (AC-2.8). 500 is generic (AC-2.9). Check the new `toResponse()` logging: it logs exception
-   messages that may include SQL text.
+   messages that may include SQL text. Container-level 400s under `/api/**` return the fixed
+   `{"message":"Bad request"}` (A1): check that `ApiErrorAttributes` never copies the exception
+   message, the request URI or the query string into the body.
 4. **Log injection.** `application.yml:31` sets `org.jooq.tools.LoggerListener: DEBUG`, which
    logs SQL with **inlined bind values**, so a prefix containing CR/LF reaches the log verbatim.
    Confirm that production logging does not run that logger at DEBUG, or that the log encoder
@@ -581,6 +653,52 @@ exist yet; `adr-writer` creates it):
    change, invites tests that cannot fail), and lowering the threshold (not ours to change,
    per quality-gates).
 
+6. **`docs/adr/20261203-jooq-lower-case-name-rendering.md`** (amendment A3): jOOQ renders
+   identifiers in lower case (`RenderNameCase.LOWER`, one `DefaultConfigurationCustomizer` in
+   `common/config`), because codegen reads the H2 mirror, where unquoted identifiers are upper
+   case, while Postgres folds them to lower case. Constrains every module's generated classes.
+   *Rejected:* `RenderQuotedNames.NEVER` (it works today, but a reserved-word or mixed-case
+   identifier then breaks at runtime only); generating jOOQ from a Testcontainers Postgres (drops
+   the H2 mirror that AGENTS.md's dual-DBMS convention prescribes, and codegen would need Docker);
+   quoted lower-case identifiers in every H2 changelog (a rule each future changelog must
+   remember).
+
+Existing ADRs touched by the 2026-12-03 amendment, not new candidates: ADR 1 needs no edit for
+A2, because it already says the key is applied identically to the name and the prefix, and the
+corrected spelling conforms to it. ADR 3's Risks entry ("malformed percent-encoding") can be
+updated to "realised; mitigated by `ApiErrorAttributes`, plan amendment A1". That is an edit to the
+existing record by `adr-writer`, not a new decision.
+
 Not an ADR, a fix: compiling `src/main/java` so `package-info.java` takes effect restores what
 AGENTS.md already says. Report it upstream to the `spring-kotlin-react` template; every project
 generated from it has the same latent `ModularityTest` failure.
+
+## Amendments
+
+### 2026-12-03 (approved_by: maintainer; source: backend-dev drift on T8)
+
+Agent detail is in `decisions.md` (Backend track). Each item names the sections it changed.
+
+- **A1. Container-level 400s under `/api/**` return only `{message}` (AC-2.8; R5 realised).**
+  The T8 probe `prefix=%zz` received Tomcat's 400, rendered by Spring Boot's `/error` as
+  `{timestamp,status,error,path}`. New `K/common/web/ApiErrorAttributes.kt` returns
+  `{"message":"Bad request"}` for status 400 under `/api/**` and delegates everything else. Tests:
+  BU8 (unit) and the BI1 `%zz` probe (exact body). It is consistent with ADR
+  20261203-query-parameters-parsed-as-domain-input: a container rejection before binding, which
+  the ADR's Risks entry anticipates. New task T21; T8 now depends on it. Changed: Architecture
+  (components, flow, "Container-level 400s under `/api`"), API contracts (400, defaults line),
+  Test strategy (BU8, BI1, AC-2.8 row, coverage), Risks R5, Security 3, ADR candidates.
+- **A2. Search predicate spelling.** The plan's spelling, with no `COLLATE "C"` on the pattern,
+  fails on Postgres: `collation mismatch between explicit collations "C" and "und-x-icu"`.
+  Implemented and verified:
+  `upper(name collate "und-x-icu") collate "C" like (upper(cast(? as text) collate "und-x-icu") collate "C") || '%' escape '\'`.
+  The key is the same on both sides, so ADR 20261203-case-insensitive-prefix-match-icu-upper holds
+  as written, and the index expression is unchanged. Changed: Architecture (shape paragraph,
+  predicate block, `COLLATE "C"` bullet), Test strategy (BU3). Already implemented in T5; no new task.
+- **A3. jOOQ renders names in lower case.** `Settings.withRenderNameCase(RenderNameCase.LOWER)`
+  is applied by a `DefaultConfigurationCustomizer` in `K/common/config/CommonConfiguration.kt`,
+  because the H2-generated classes address `"PRODUCTS"`. Changed: Architecture (components,
+  predicate note), ADR candidate 6. Already implemented in T5; no new task.
+- **A4. MockK artifact `mockk` → `mockk-jvm`** (same version, 1.13.14). On Maven, the `mockk`
+  jar is an empty multiplatform stub, so `import io.mockk.*` does not resolve. Changed:
+  Architecture (`backend/pom.xml` row). Already implemented in T6; no new task.
