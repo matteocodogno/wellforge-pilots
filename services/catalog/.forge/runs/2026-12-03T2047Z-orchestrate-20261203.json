@@ -1,0 +1,45 @@
+{
+  "schema": "wellforge-run/v3",
+  "run_id": "2026-12-03T2047Z-orchestrate-20261203",
+  "command": "orchestrate",
+  "feature": "20261203-product-name-prefix-search",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "plugin_version": "2.78.1",
+  "terse": false,
+  "control_run_id": null,
+  "started": "2026-12-03T20:47:22Z",
+  "finished": "2026-12-03T21:21:19Z",
+  "gates": [
+    {"gate": 2, "decision": "approved", "by": "maintainer", "date": "2026-12-03",
+     "notes": "Spec readings AC-1.5, AC-3.8, edge cases confirmed as in plan. Glossary stays in spec; no writes under .claude/ (limitation)."}
+  ],
+  "agents": [
+    {"agent": "wellforge:adr-writer", "stage": "adr", "outcome": "ok", "artifact": "docs/adr/20261203-*.md (5)"},
+    {"agent": "wellforge:designer", "stage": "design", "outcome": "ok", "artifact": "specs/20261203-product-name-prefix-search/design.md", "notes": "8 reuse / 8 NEW; adds SearchAnnouncer + useResultsFocus; no drift."},
+    {"agent": "general-purpose (sonnet)", "stage": "tasks", "outcome": "ok", "artifact": "specs/20261203-product-name-prefix-search/tasks.md", "notes": "20 tasks, 37/37 ACs; tasks procedure delegated to a mid-tier agent to save budget."},
+    {"agent": "wellforge:backend-dev", "stage": "implement", "tasks": ["T1","T2","T3","T4","T5","T6","T7","T8","T9"], "outcome": "blocked",
+     "notes": "T1-T7 committed (6c75895..81076ec). T8 blocked on plan R5: %zz -> Spring default 400 body (AC-2.8). T8 WIP uncommitted in tree. T9 not started."},
+    {"agent": "wellforge:frontend-dev", "stage": "implement", "tasks": ["T10","T11","T12","T13","T14","T15","T16","T17","T18","T19"], "outcome": "ok",
+     "notes": "cb00b36..19e1184; 120 tests, 100% lines / 99.03% branches; lint+build clean; not rendered in a browser (tool not permitted)."}
+  ],
+  "drift_events": [
+    {"source": "wellforge:backend-dev", "task": "T8", "owner": "architect", "status": "awaiting-human",
+     "items": [
+       "R5 realised: malformed percent-encoding returns Spring default error body; proposed /api/** ErrorController or ErrorAttributes returning {message} (new small task before T8)",
+       "plan predicate collation spelling fails on Postgres; pattern side needs COLLATE \"C\"",
+       "jOOQ lower-case name rendering needed (H2-generated uppercase names)",
+       "MockK artifact mockk -> mockk-jvm"
+     ]}
+  ],
+  "worktree": {"mode": "sequential", "reason": "preflight could not verify worktree.baseRef=head (user settings unreadable) nor carry-in for a subdirectory project inside a linked worktree; unclassified -> sequential"},
+  "collision_events": [],
+  "env_faults": [
+    ".claude/context/glossary.md writes forbidden by maintainer (limitation)",
+    "browser tool not permitted for frontend-dev (UI not rendered)"
+  ],
+  "fix_rounds": 0,
+  "verdicts": {},
+  "result": "partial",
+  "stopped_at": "implementation — drift on T8 awaiting human decision; T9, T20, security review, QE, eval, done not run"
+}
