@@ -123,3 +123,11 @@ wellforge plugin commands `/wellforge:spec` → `/wellforge:plan` → `/wellforg
 **Project rigor tier: `production`** (recorded in `.forge/manifest.json`). It sets the default
 ceremony for new work — see the wellforge `rigor-tiers` skill.
 Full rigor: every feature runs the complete pipeline and gates (80% coverage, SAST, eval).
+
+## Architecture decisions
+
+- [20261203] Case-insensitive matching on both sides — a folding rule that depends on locale, library or neighbouring characters makes the same input match in one place and not another (stored vs query, filter vs order, expression vs index): fold in the database with one named collation, `upper(x COLLATE "und-x-icu") COLLATE "C"` on both sides and in the index; never `lower()` on the default collation or JVM case-insensitive comparison for user-visible names (see docs/adr/20261203-case-insensitive-prefix-match-icu-upper.md)
+- [20261203] Same-origin API path — a piece of the request path that exists only in dev or preview (proxy, allow-list, host env var) gets assumed in deployment where nothing provides it: keep `/api` same-origin, add no CORS allow-list, and confirm `/api` is routed to the backend for any deployment (see docs/adr/20261203-same-origin-api-path.md)
+- [20261203] Query parameters bound as raw `String?` and validated in one ordered `Result` parser — framework conversion or rejection before domain rules makes error order depend on framework internals, and the same applies to path, body and message-payload bindings: parse through a smart constructor, not typed `@RequestParam` with bound annotations or new framework exception handlers (see docs/adr/20261203-query-parameters-parsed-as-domain-input.md)
+- [20261203] List endpoints return `{items, page, size, totalElements, totalPages}`, zero-based — an unwritten convention gets copied by the first endpoint and breaks clients on the next: reuse this envelope, past-end is `200` with empty items, and do not serialise framework `Page` types (see docs/adr/20261203-offset-pagination-envelope.md)
+- [20261203] Coverage measures hand-written code only — a metric that counts code nobody writes invites tests that lift the number without checking behaviour: keep the generated-jOOQ exclude narrow, and never lower the 80% gate or widen excludes to make a red gate pass (see docs/adr/20261203-exclude-generated-jooq-from-coverage.md)

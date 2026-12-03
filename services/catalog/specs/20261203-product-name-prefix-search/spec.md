@@ -1,7 +1,7 @@
 ---
 id: 20261203
 slug: product-name-prefix-search
-status: approved
+status: in-progress
 rigor: production
 created: 2026-12-03
 approved: 2026-12-03
