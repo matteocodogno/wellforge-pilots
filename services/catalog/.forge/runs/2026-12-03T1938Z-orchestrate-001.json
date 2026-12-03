@@ -1,0 +1,34 @@
+{
+  "schema": "wellforge-run/v3",
+  "run_id": "2026-12-03T1938Z-orchestrate-001",
+  "command": "orchestrate",
+  "feature": "001-product-name-prefix-search",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "plugin_version": "2.78.1",
+  "terse": false,
+  "control_run_id": null,
+  "started": "2026-12-03T19:38:00Z",
+  "finished": "2026-12-03T19:42:44Z",
+  "preflight": {
+    "baseline_green": true,
+    "notes": "mise run test: backend green, frontend 3/3 passed. UI rows (app start, browser tool) deferred until spec approval."
+  },
+  "agents": [
+    {
+      "agent": "wellforge:product-owner",
+      "stage": "spec",
+      "outcome": "ok",
+      "artifact": "specs/001-product-name-prefix-search/spec.md",
+      "notes": "37 ACs, 6 open questions, split into API/frontend specs suggested. Orchestrator renamed dir 20261203-* -> 001-* (NNN convention)."
+    }
+  ],
+  "drift_events": [],
+  "worktree": null,
+  "collision_events": [],
+  "env_faults": [],
+  "fix_rounds": 0,
+  "verdicts": {},
+  "result": "partial",
+  "stopped_at": "human gate 1 (spec approval) + open questions Q1-Q6"
+}
