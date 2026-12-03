@@ -28,7 +28,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T4: [backend] Log 5xx `DomainError` causes in `toResponse()` — refs: AC-2.9 — deps: none
   - touch: `backend/src/main/kotlin/com/example/catalog/common/web/GlobalExceptionHandler.kt`, `backend/src/test/kotlin/com/example/catalog/common/web/GlobalExceptionHandlerTest.kt`
   - done when: `cd backend && mvn -q test -Dtest=GlobalExceptionHandlerTest` passes with the new BU6 cases (`DatabaseError`/`UnexpectedError` -> 500 `{"message":"Internal error"}` and the cause present in the captured log, absent from the body)
-- [ ] T5: [backend] Implement `escapeLikePattern` and `ProductRepository` (count + page, ICU upper/C collation SQL) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.8, AC-2.9 — deps: T2, T3
+- [x] T5: [backend] Implement `escapeLikePattern` and `ProductRepository` (count + page, ICU upper/C collation SQL) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.8, AC-2.9 — deps: T2, T3
   - touch: `backend/src/main/kotlin/com/example/catalog/products/dal/**`, `backend/src/test/kotlin/com/example/catalog/products/dal/**`
   - done when: `LikePatternTest` (BU2: `100%`, `a_`, `a\`, `\%` table) and `ProductRepositoryTest` (BU3: rendered SQL has `und-x-icu`, `collate "C"`, `like ... escape '\'`, `order by <key>, id`; binds are escaped prefix, limit, offset; row mapping; `DataAccessException` -> `DatabaseError`) pass via `cd backend && mvn -q test -Dtest='LikePatternTest,ProductRepositoryTest'`
 - [ ] T6: [backend] Implement `ProductSearchService` (totals, page skipping) — refs: AC-1.6, AC-1.7, AC-2.7 — deps: T3, T5
