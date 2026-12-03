@@ -27,8 +27,14 @@ pnpm  = "10"
 #
 # Override locally in .mise.local.toml (gitignored), never by re-creating a dotenv file.
 # Every var here is PUBLIC: Vite inlines VITE_* into the browser bundle. Secrets never.
-VITE_API_BASE_URL = "http://localhost:8080"
+#
+# VITE_API_BASE_URL is "/" (same origin): the browser calls /api/... on the page's own origin
+# and the Vite dev server / `vite preview` proxy it to API_PROXY_TARGET, so the backend needs
+# no CORS. API_PROXY_TARGET is NOT VITE_-prefixed: it is read by vite.config.ts in Node only
+# and never reaches the bundle.
+VITE_API_BASE_URL = "/"
 VITE_APP_NAME     = "Catalog"
+API_PROXY_TARGET  = "http://localhost:8080"
 
 # ── Worktree isolation — see docs/adr/20260920-per-worktree-databases.md (wellforge repo) ──
 # A git worktree isolates the CHECKOUT and nothing else. Without this block two worktrees
