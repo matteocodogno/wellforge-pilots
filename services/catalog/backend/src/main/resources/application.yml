@@ -27,5 +27,15 @@ spring:
 
 logging:
   level:
-    com.example.catalog: DEBUG
-    org.jooq.tools.LoggerListener: DEBUG
+    # INFO by default. jOOQ's LoggerListener at DEBUG logs executed SQL with bind values
+    # inlined, so user input (the search prefix, CR/LF included) would reach the log: log
+    # forging. The DEBUG levels live in application-local.yml, active only for `backend:run`.
+    com.example.catalog: INFO
+
+server:
+  error:
+    # Pinned so a framework default change can never start echoing exception messages,
+    # stack traces or binding errors to API clients.
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never

@@ -1,0 +1,7 @@
+# Local development only: activated by `mise run backend:run` / `backend:dev`
+# (spring-boot.run.profiles=local). Never enable this profile in a deployed environment:
+# LoggerListener at DEBUG logs SQL with user-supplied bind values inlined (log forging).
+logging:
+  level:
+    com.example.catalog: DEBUG
+    org.jooq.tools.LoggerListener: DEBUG

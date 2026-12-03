@@ -45,12 +45,14 @@ description = "Start the Spring Boot service (Docker Compose starts automaticall
 # migrate, which is exactly the destructive step that must never land on another
 # checkout's database.
 depends     = ["db:guard"]
-run         = "mvn spring-boot:run"
+# `local` profile = application-local.yml: DEBUG SQL logging for developers only.
+run         = "mvn spring-boot:run -Dspring-boot.run.profiles=local"
 
 [tasks.dev]
 description = "Alias for run (used by the root dev aggregate)"
 depends     = ["db:guard"]
-run         = "mvn spring-boot:run"
+# `local` profile = application-local.yml: DEBUG SQL logging for developers only.
+run         = "mvn spring-boot:run -Dspring-boot.run.profiles=local"
 
 [tasks.lint]
 description = "ktlint check"
