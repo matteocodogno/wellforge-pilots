@@ -16,7 +16,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 
 ## Backend track
 
-- [ ] T1: [backend] Compile `src/main/java` so module declarations take effect (build fix) — refs: none directly (indirect enabler for every backend AC: without it `products` importing `common.model.Result` fails `ModularityTest`; flagged, not scope creep, see plan "Prerequisite") — deps: none
+- [x] T1: [backend] Compile `src/main/java` so module declarations take effect (build fix) — refs: none directly (indirect enabler for every backend AC: without it `products` importing `common.model.Result` fails `ModularityTest`; flagged, not scope creep, see plan "Prerequisite") — deps: none
   - touch: `backend/pom.xml`, `backend/src/main/java/com/example/catalog/dal/package-info.java`, `backend/src/test/kotlin/com/example/catalog/ModularityTest.kt`
   - done when: after `mise run backend:build`, `backend/target/classes/com/example/catalog/common/package-info.class` and `.../dal/package-info.class` exist; `mise run backend:test` is green including the new `ModularityTest` assertions that `common` and `dal` are OPEN modules (assertions seen red before the pom fix, per plan R4)
 - [ ] T2: [backend] Create the `products` table, prefix index and jOOQ classes; exclude generated jOOQ from JaCoCo — refs: AC-1.3, AC-1.5 (schema and the `und-x-icu` index carry case-insensitive matching and ordering; no AC is observable from this task alone) — deps: T1

@@ -216,6 +216,29 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- <sourceDirectory> above is src/main/kotlin, so maven-compiler-plugin used to find
+                 no Java at all: kotlinc reads src/main/java only to resolve symbols and emits
+                 no class for it. The package-info.java files that declare the Spring Modulith
+                 modules (common, dal, products) were therefore never compiled, and Modulith saw
+                 every module as closed. Adding the directory as a source root makes the
+                 declarations take effect; ModularityTest asserts it. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <id>add-java-source</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.basedir}/src/main/java</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Unit tests (surefire) and integration tests (failsafe) are separate lanes.
                  `mvn test` must stay runnable with no Docker: the *IT classes below start a
                  Testcontainers database, so they belong to `mvn verify` / the
