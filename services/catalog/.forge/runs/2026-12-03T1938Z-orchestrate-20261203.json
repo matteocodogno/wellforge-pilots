@@ -1,8 +1,8 @@
 {
   "schema": "wellforge-run/v3",
-  "run_id": "2026-12-03T1938Z-orchestrate-001",
+  "run_id": "2026-12-03T1938Z-orchestrate-20261203",
   "command": "orchestrate",
-  "feature": "001-product-name-prefix-search",
+  "feature": "20261203-product-name-prefix-search",
   "rigor": "production",
   "rigor_recorded": null,
   "plugin_version": "2.78.1",
@@ -19,8 +19,8 @@
       "agent": "wellforge:product-owner",
       "stage": "spec",
       "outcome": "ok",
-      "artifact": "specs/001-product-name-prefix-search/spec.md",
-      "notes": "37 ACs, 6 open questions, split into API/frontend specs suggested. Orchestrator renamed dir 20261203-* -> 001-* (NNN convention)."
+      "artifact": "specs/20261203-product-name-prefix-search/spec.md",
+      "notes": "37 ACs, 6 open questions, split into API/frontend specs suggested. Orchestrator wrongly renamed dir to 001-*; reverted to the dated id at gate 1 (feature ids are YYYYMMDD)."
     }
   ],
   "drift_events": [],
