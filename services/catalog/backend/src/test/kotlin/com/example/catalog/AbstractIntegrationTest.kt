@@ -26,7 +26,13 @@ import org.testcontainers.junit.jupiter.Testcontainers
  * inside a test run that believes it is isolated. That is the exact class of failure this
  * lane exists to avoid, and it would surface later, in someone else's worktree.
  */
-@SpringBootTest(properties = ["spring.docker.compose.enabled=false"])
+@SpringBootTest(
+    // RANDOM_PORT starts a real servlet container, so tests can speak HTTP to the app: Tomcat's
+    // own query-string decoding (`+` as a space, malformed `%` sequences) is under test, which
+    // MockMvc does not run.
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = ["spring.docker.compose.enabled=false"],
+)
 @Testcontainers
 abstract class AbstractIntegrationTest {
     companion object {
