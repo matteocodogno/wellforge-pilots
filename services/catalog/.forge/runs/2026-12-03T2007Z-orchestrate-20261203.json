@@ -1,0 +1,63 @@
+{
+  "schema": "wellforge-run/v3",
+  "run_id": "2026-12-03T2007Z-orchestrate-20261203",
+  "command": "orchestrate",
+  "feature": "20261203-product-name-prefix-search",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "plugin_version": "2.78.1",
+  "terse": false,
+  "control_run_id": null,
+  "started": "2026-12-03T20:07:40Z",
+  "finished": "2026-12-03T20:32:25Z",
+  "gates": [
+    {
+      "gate": 1,
+      "decision": "approved",
+      "by": "maintainer",
+      "date": "2026-12-03",
+      "notes": "Q1-Q3,Q5,Q6 as recommended; Q4 non-binding target; one spec; glossary Product+Prefix accepted (glossary file write blocked by .claude/ permission, pending)."
+    }
+  ],
+  "agents": [
+    {
+      "agent": "wellforge:product-owner",
+      "stage": "spec-amend",
+      "outcome": "ok",
+      "artifact": "specs/20261203-product-name-prefix-search/spec.md",
+      "notes": "Folded gate-1 decisions; 37 ACs; open questions none."
+    },
+    {
+      "agent": "wellforge:scout",
+      "stage": "scout",
+      "outcome": "ok",
+      "artifact": null,
+      "notes": "Architect: 24 claims relied on, 0 wrong, 2 materially incomplete."
+    },
+    {
+      "agent": "wellforge:architect",
+      "stage": "plan",
+      "outcome": "interrupted",
+      "artifact": null,
+      "notes": "First dispatch lost to a harness session end; no plan.md written."
+    },
+    {
+      "agent": "wellforge:architect",
+      "stage": "plan",
+      "outcome": "ok",
+      "artifact": "specs/20261203-product-name-prefix-search/plan.md",
+      "notes": "37/37 AC mapped; Security YES; 5 ADR candidates; found pre-existing build defect (src/main/java never compiled, package-info ineffective)."
+    }
+  ],
+  "drift_events": [],
+  "worktree": null,
+  "collision_events": [],
+  "env_faults": [
+    "harness session ended mid architect dispatch (re-dispatched fresh)",
+    ".claude/context/glossary.md write denied (sensitive path) in unattended run"
+  ],
+  "fix_rounds": 0,
+  "verdicts": {},
+  "result": "partial",
+  "stopped_at": "human gate 2 (plan approval)"
+}
