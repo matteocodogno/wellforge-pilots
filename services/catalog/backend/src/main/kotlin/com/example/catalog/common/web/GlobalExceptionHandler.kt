@@ -14,14 +14,26 @@ private val logger = KotlinLogging.logger {}
 
 data class ErrorResponse(val message: String)
 
+/**
+ * Maps a domain error to its HTTP response. Server-side failures (`DatabaseError`,
+ * `UnexpectedError`) are logged here, with their cause, before the generic 500 body is returned:
+ * the `Result` path never throws, so the `@ExceptionHandler` methods below do not see it, and the
+ * cause would otherwise vanish. Logging in this one mapping function means no controller can
+ * forget it. The cause goes to the log only, never into the response body.
+ */
 fun DomainError.toResponse(): ResponseEntity<ErrorResponse> =
     when (this) {
         is DomainError.NotFoundError -> ResponseEntity.status(404).body(ErrorResponse(message))
         is DomainError.ValidationError -> ResponseEntity.status(400).body(ErrorResponse(message))
         is DomainError.StateError -> ResponseEntity.status(409).body(ErrorResponse(message))
-        is DomainError.DatabaseError -> ResponseEntity.status(500).body(ErrorResponse("Internal error"))
-        is DomainError.UnexpectedError -> ResponseEntity.status(500).body(ErrorResponse("Internal error"))
+        is DomainError.DatabaseError -> internalError("Database error")
+        is DomainError.UnexpectedError -> internalError("Unexpected error")
     }
+
+private fun DomainError.internalError(label: String): ResponseEntity<ErrorResponse> {
+    logger.error(cause) { "$label: $message" }
+    return ResponseEntity.status(500).body(ErrorResponse("Internal error"))
+}
 
 @ControllerAdvice
 class GlobalExceptionHandler {

@@ -25,7 +25,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T3: [backend] Add the `products` module skeleton and `ProductSearchQuery.parse` with page/DTO types — refs: US-2, AC-1.6, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.8 — deps: T1
   - touch: `backend/src/main/java/com/example/catalog/products/package-info.java`, `backend/src/main/kotlin/com/example/catalog/products/api/**`, `backend/src/test/kotlin/com/example/catalog/products/api/**`
   - done when: `ProductSearchQueryTest` (BU1) passes via `cd backend && mvn -q test -Dtest=ProductSearchQueryTest` (defaults, trim, bounds 1/100 and 100/101, exact messages, first-failure order matrix, NUL rejection, `Long` offset) and `ModularityTest` stays green with the `products` module present
-- [ ] T4: [backend] Log 5xx `DomainError` causes in `toResponse()` — refs: AC-2.9 — deps: none
+- [x] T4: [backend] Log 5xx `DomainError` causes in `toResponse()` — refs: AC-2.9 — deps: none
   - touch: `backend/src/main/kotlin/com/example/catalog/common/web/GlobalExceptionHandler.kt`, `backend/src/test/kotlin/com/example/catalog/common/web/GlobalExceptionHandlerTest.kt`
   - done when: `cd backend && mvn -q test -Dtest=GlobalExceptionHandlerTest` passes with the new BU6 cases (`DatabaseError`/`UnexpectedError` -> 500 `{"message":"Internal error"}` and the cause present in the captured log, absent from the body)
 - [ ] T5: [backend] Implement `escapeLikePattern` and `ProductRepository` (count + page, ICU upper/C collation SQL) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.8, AC-2.9 — deps: T2, T3
