@@ -31,7 +31,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T5: [backend] Implement `escapeLikePattern` and `ProductRepository` (count + page, ICU upper/C collation SQL) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.8, AC-2.9 — deps: T2, T3
   - touch: `backend/src/main/kotlin/com/example/catalog/products/dal/**`, `backend/src/test/kotlin/com/example/catalog/products/dal/**`
   - done when: `LikePatternTest` (BU2: `100%`, `a_`, `a\`, `\%` table) and `ProductRepositoryTest` (BU3: rendered SQL has `und-x-icu`, `collate "C"`, `like ... escape '\'`, `order by <key>, id`; binds are escaped prefix, limit, offset; row mapping; `DataAccessException` -> `DatabaseError`) pass via `cd backend && mvn -q test -Dtest='LikePatternTest,ProductRepositoryTest'`
-- [ ] T6: [backend] Implement `ProductSearchService` (totals, page skipping) — refs: AC-1.6, AC-1.7, AC-2.7 — deps: T3, T5
+- [x] T6: [backend] Implement `ProductSearchService` (totals, page skipping) — refs: AC-1.6, AC-1.7, AC-2.7 — deps: T3, T5
   - touch: `backend/src/main/kotlin/com/example/catalog/products/services/**`, `backend/src/test/kotlin/com/example/catalog/products/services/**`
   - done when: `ProductSearchServiceTest` (BU4, MockK repo) passes via `cd backend && mvn -q test -Dtest=ProductSearchServiceTest`: `totalPages` at totals 0/1/20/21/45, page query not called at `total == 0` or `offset >= total`, repository failures propagate unchanged
 - [ ] T7: [backend] Add `GET /api/products/search` controller — refs: AC-1.6, AC-2.8, AC-2.9 — deps: T3, T4, T6

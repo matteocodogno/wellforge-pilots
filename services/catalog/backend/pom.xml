@@ -163,7 +163,11 @@
         </dependency>
         <dependency>
             <groupId>io.mockk</groupId>
-            <artifactId>mockk</artifactId>
+            <!-- `mockk` is the Kotlin Multiplatform root: its Maven jar is a 700-byte metadata stub
+                 with no classes (the classes ship in the -jvm artifact, which Gradle resolves
+                 through module metadata and Maven does not). Every `import io.mockk.*` failed with
+                 "Unresolved reference" until this pointed at the JVM artifact. -->
+            <artifactId>mockk-jvm</artifactId>
             <version>${mockk.version}</version>
             <scope>test</scope>
         </dependency>
