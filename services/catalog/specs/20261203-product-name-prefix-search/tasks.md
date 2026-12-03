@@ -46,7 +46,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 
 ## Frontend track
 
-- [ ] T10: [frontend] Frontend test infrastructure (jest-dom matchers, user-event, `renderWithProviders`) — refs: none directly (enabler: AC-3.10 `maxLength` under real typing/paste cannot be shown with `fireEvent`; all FC tests need the providers; flagged, not scope creep, see plan Frontend components) — deps: none
+- [x] T10: [frontend] Frontend test infrastructure (jest-dom matchers, user-event, `renderWithProviders`) — refs: none directly (enabler: AC-3.10 `maxLength` under real typing/paste cannot be shown with `fireEvent`; all FC tests need the providers; flagged, not scope creep, see plan Frontend components) — deps: none
   - touch: `frontend/package.json`, `frontend/pnpm-lock.yaml`, `frontend/src/test/setup.ts`, `frontend/src/test/renderWithProviders.tsx`
   - done when: `mise run frontend:test` passes (existing tests still green with `@testing-library/jest-dom/vitest` imported), `@testing-library/user-event` ^14 is in `devDependencies`, and `mise run frontend:lint` is clean with `src/test/renderWithProviders.tsx` present
 - [ ] T11: [frontend] Same-origin API wiring: Vite `/api` proxy and env values — refs: AC-3.5, AC-3.11 (indirect: lets the browser reach the API on `/`; real proxy-to-Tomcat smoke is verified in T20, the plan has no E2E level) — deps: none
