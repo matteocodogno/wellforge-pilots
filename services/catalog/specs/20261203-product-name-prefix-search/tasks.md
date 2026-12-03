@@ -43,7 +43,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T8: [backend] Add `ProductSearchIT` end-to-end over real HTTP (and move the IT base to `RANDOM_PORT`) — refs: AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7, AC-2.8, AC-3.11 (backend half of the cross-stack fixture) — deps: T2, T5, T6, T7, T21
   - touch: `backend/src/test/kotlin/com/example/catalog/AbstractIntegrationTest.kt`, `backend/src/test/kotlin/com/example/catalog/products/ProductSearchIT.kt`
   - done when: `mise run backend:test:integration` is green including `ProductSearchIT` (every AC row of plan BI1, the `100% & #+é` raw-URI fixture, the single-key-`message` helper on every 400, the `EXPLAIN` with `enable_seqscan = off` using `products_name_prefix_idx`, the `prefix=%zz` probe asserting the exact body `{"message":"Bad request"}` through the AC-2.8 helper, per plan amendment A1 / T21) and `DatabaseIsolationIT` still green
-- [ ] T9: [backend] Add `ProductSearchFailureIT` (real SQL failure -> generic 500, cause logged) — refs: AC-2.9 — deps: T4, T8
+- [x] T9: [backend] Add `ProductSearchFailureIT` (real SQL failure -> generic 500, cause logged) — refs: AC-2.9 — deps: T4, T8
   - touch: `backend/src/test/kotlin/com/example/catalog/products/ProductSearchFailureIT.kt`
   - done when: `mise run backend:test:integration` is green including `ProductSearchFailureIT` (BI2): after `ALTER TABLE products RENAME TO products_offline` the endpoint returns exactly `{"message":"Internal error"}`, the captured log holds the cause, the body does not, and the table is renamed back in `@AfterEach`
 
