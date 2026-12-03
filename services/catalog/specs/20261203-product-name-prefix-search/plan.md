@@ -1,6 +1,8 @@
 ---
 spec: 20261203
-status: draft
+status: approved
+approved: 2026-12-03
+approved_by: maintainer
 ---
 
 # Plan: Product search by name prefix
