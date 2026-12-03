@@ -82,7 +82,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 
 ## Closing
 
-- [ ] T20: [devops] Run every gate and the cross-stack smoke, then close the spec (status -> done) — refs: US-1, US-2, US-3, US-4 (closing task: verifies all 37 ACs, adds none; flagged as a gate task) — deps: T9, T11, T19
+- [x] T20: [devops] Run every gate and the cross-stack smoke, then close the spec (status -> done) — refs: US-1, US-2, US-3, US-4 (closing task: verifies all 37 ACs, adds none; flagged as a gate task) — deps: T9, T11, T19
   - touch: `specs/20261203-product-name-prefix-search/*`, `.forge/runs/*`
   - done when: all gates green in this order: `mise run lint`, `mise run test`, `mise run backend:test:integration`, `mise run build`; backend coverage `mvn org.jacoco:jacoco-maven-plugin:0.8.15:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.15:report` >= 80% lines (generated jOOQ excluded) and frontend `pnpm vitest run --coverage` >= 80%; mutation gate >= 60% on changed lines (PIT backend, Stryker frontend); the scripted smoke passes (`mise run dev`, search `app` on `/` returns the seeded names through the Vite proxy, and `vite preview` proxies `/api` too); QE verdict PASS, `owasp-reviewer` pass (plan Security items 1-6) PASS, fresh `eval-report.md` passing, no drift; then `/wellforge:done 20261203` sets `status: done` in `spec.md` (never a hand-edit)
 

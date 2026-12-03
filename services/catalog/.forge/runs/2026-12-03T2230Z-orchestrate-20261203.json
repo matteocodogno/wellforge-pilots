@@ -1,0 +1,44 @@
+{
+  "schema": "wellforge-run/v3",
+  "run_id": "2026-12-03T2230Z-orchestrate-20261203",
+  "command": "orchestrate",
+  "feature": "20261203-product-name-prefix-search",
+  "rigor": "production",
+  "rigor_recorded": null,
+  "plugin_version": "2.78.1",
+  "terse": false,
+  "control_run_id": null,
+  "started": "2026-12-03T22:30:00Z",
+  "finished": "2026-12-03T23:01:02Z",
+  "gates": [
+    {"gate": "maintainer-decisions", "date": "2026-12-03", "by": "maintainer",
+     "notes": "Branch pushed by maintainer as wf003-catalog (draft PR #1, CI run 47218318348 on 8757558). Permissions granted for localhost curl, Playwright, run-mutation.sh --install. Control characters in prefix: out of scope, separate bugfix later. AC-2.6 architect reading accepted. ADR writer: jOOQ lower-case ADR + query-parameter ADR risks."}
+  ],
+  "agents": [
+    {"agent": "wellforge:adr-writer", "stage": "adr", "outcome": "ok", "artifact": "docs/adr/20261203-jooq-lower-case-name-rendering.md", "notes": "Also updated docs/adr/20261203-query-parameters-parsed-as-domain-input.md Risks; AGENTS.md index line."},
+    {"agent": "orchestrator (main loop)", "stage": "qe-blocked-rows", "outcome": "pass", "artifact": "specs/20261203-product-name-prefix-search/qe-report.md",
+     "notes": "Run in the main loop per maintainer instruction (background agents denied tools). CI rows from run 47218318348: betterleaks, semgrep (BE+FE), osv-scanner + FE audit, mutation BE 92.4% / FE 88.0% on changed lines (threshold 60). Cross-stack smoke through Vite dev proxy and vite preview proxy (seeded smoke-* data, deleted). Playwright browser pass: idle, debounce (1 request), results, keyboard paging + focus, empty, whitespace idle, error + retry. curl to localhost still required approval; same-origin browser fetch used instead."},
+    {"agent": "wellforge:evaluator", "stage": "eval", "outcome": "pass", "artifact": "specs/20261203-product-name-prefix-search/eval-report.md", "notes": "81.6/100 (pass 80), rubric default-v4 (plugin bundled); all dimensions at or above floor."}
+  ],
+  "drift_events": [],
+  "worktree": {"mode": "sequential", "reason": "main-loop verification only; no implementation batch"},
+  "collision_events": [],
+  "env_faults": [
+    "curl http://localhost:* still required approval despite stated permission; smoke used browser same-origin fetch",
+    "evaluator could not download CI mutation artifacts (approval required); survivors triaged from CI annotations"
+  ],
+  "fix_rounds": 1,
+  "verdicts": {
+    "qe": "PASS",
+    "security": "PASS",
+    "eval": "PASS"
+  },
+  "eval": {"score": 81.6, "threshold": 80, "rubric": "default-v4"},
+  "security": {"dispatched": true, "matched_rules": ["**/db/changelog/**", "**/*Controller*.kt"], "notes": ["F2 low: no rate limiting (non-goal)", "F3 low: DataAccessException message logged at ERROR", "low: parsePrefix accepts control characters — follow-up bugfix (maintainer 2026-12-03)"]},
+  "follow_ups": [
+    "bugfix: reject control characters in prefix (security residual; maintainer decision (c), out of scope for this spec)",
+    "eval margin: test refetchOnReconnect:false and previous() guard on page 0; triaged mutation.json; write AC-2.6 reading into spec.md; move design.md out of draft",
+    "low: lazy-load HomePage (chunk-size warning); add favicon.ico"
+  ],
+  "result": "success"
+}

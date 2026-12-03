@@ -38,3 +38,15 @@ Agent `DECISIONS:` blocks, appended by the orchestrator verbatim in substance.
 - assumption: the `local` profile is activated only via `-Dspring-boot.run.profiles=local` on the backend `run`/`dev` mise tasks. Where: `backend/mise.toml`.
 - scope: `LoggingConfigTest` reads the YAML files directly (no Spring context, unit lane).
 - scope: control-character rejection in `parsePrefix` NOT implemented; it is a maintainer scope decision.
+
+## Maintainer decisions — 2026-12-03 (after QE BLOCKED)
+
+- Control characters in `prefix` (security residual): **out of scope**. Recorded as a follow-up bugfix; the spec is not reopened.
+- AC-2.6: the architect reading is accepted. An undecodable query string (e.g. `%zz`) yields the generic `{"message":"Bad request"}` and names no parameter.
+- ADRs: `docs/adr/20261203-jooq-lower-case-name-rendering.md` added; query-parameter ADR Risks updated.
+
+## Follow-ups (not in this spec)
+
+- bugfix: reject control characters in `prefix` with a 400 (security-review.md residual, F3).
+- eval margin (eval-report.md): tests for `refetchOnReconnect: false` and the `previous()` guard on page 0; a triaged `mutation.json`; write the AC-2.6 reading into spec.md; move design.md out of draft.
+- low: lazy-load `HomePage` (AGENTS.md rule, chunk-size warning); add a `favicon.ico`.
