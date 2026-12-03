@@ -58,7 +58,7 @@ T13, T14 -> T15 -> T16, T17 -> T18 -> T19. T20 closes both.
 - [x] T13: [frontend] Pure `deriveSearchView` — refs: AC-3.2, AC-3.4, AC-3.6, AC-3.7, AC-3.8, AC-3.9, AC-4.1, AC-4.2, AC-4.5 — deps: T12
   - touch: `frontend/src/features/product-search/utils/deriveSearchView.ts`, `frontend/src/features/product-search/utils/deriveSearchView.test.ts`
   - done when: `cd frontend && pnpm vitest run src/features/product-search/utils/deriveSearchView.test.ts` passes (FU2: every rule 1-6 in plan order, precedence cases, placeholder pagination with `canPrevious = canNext = false`, `totalPages <= 1` -> no pagination, `term !== trimmedInput` -> loading with no items)
-- [ ] T14: [frontend] `useDebouncedSearchTerm` hook — refs: AC-3.3, AC-3.9 — deps: T12
+- [x] T14: [frontend] `useDebouncedSearchTerm` hook — refs: AC-3.3, AC-3.9 — deps: T12
   - touch: `frontend/src/features/product-search/hooks/useDebouncedSearchTerm.ts`, `frontend/src/features/product-search/hooks/useDebouncedSearchTerm.test.ts`
   - done when: `cd frontend && pnpm vitest run src/features/product-search/hooks/useDebouncedSearchTerm.test.ts` passes (FU3, fake timers: stable value only after 300 ms, nothing at 299 ms, intermediate values never emitted, immediate `''` on blank input, clear-then-retype-same-text waits a full 300 ms)
 - [ ] T15: [frontend] Query and composition hooks: `useProductSearchQuery`, `useProductSearch` — refs: AC-3.3, AC-3.7, AC-3.8, AC-3.9, AC-4.3, AC-4.4, AC-4.5, AC-4.6, AC-4.7 — deps: T10, T12, T13, T14
