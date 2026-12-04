@@ -83,7 +83,7 @@ rigor: mvp
   - repository API (all `Effect`): `create()`, `findById(id)`, `addLine(cartId, productRef, qty)` (fails `CartLimitError` when total would exceed 9999, transactional with row lock), `removeLine(cartId, productRef)` (fails `NotFoundError`), `getCart(cartId)` returning `{ itemCount, lines }`. Add `CartLimitError` to `backend/src/lib/errors.ts`.
   - done when: migration generated and committed; `mise run backend:test:integration` passes a repository integration test covering create, sum-of-quantities, add-merges-line, remove, remove-missing → NotFoundError, and the 9999 limit leaving the cart unchanged; `mise run backend:lint` and `backend:build` green.
 
-- [ ] T2: Cart routes with cookie identity, mounted and in OpenAPI — refs: US-1, US-2, AC-1.1, AC-1.2, AC-1.3, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 — deps: T1 — domain: backend
+- [x] T2: Cart routes with cookie identity, mounted and in OpenAPI — refs: US-1, US-2, AC-1.1, AC-1.2, AC-1.3, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7 — deps: T1 — domain: backend
   - touch: `backend/src/routes/cart.ts`, `backend/src/routes/cart.test.ts`, `backend/src/routes/index.ts`, `backend/src/middleware/error-handler.ts`
   - done when: `backend/src/routes/cart.test.ts` (in-memory repository, `mise run backend:test`) proves every contract row above — new cookie with `HttpOnly`/`SameSite=Lax` on first GET, same cart on valid cookie with no new `Set-Cookie`, malformed and unknown cookie → new cart + replaced cookie, itemCount = sum, add merge, remove, remove-missing 404, each invalid quantity → 400 `Validation failed`, >99 → 400, total >9999 → 400 `Cart item limit exceeded` and cart unchanged, and the three paths present in `/openapi.json`; lint + build green.
 
