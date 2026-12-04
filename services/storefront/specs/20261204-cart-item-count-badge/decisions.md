@@ -20,3 +20,10 @@ It is drift: amend the spec/plan and re-sync tasks — do not quietly edit the c
 - default: mutation failures reject with a generic `Error('Cart request failed: <status>')`, so callers can't tell a 400 limit error from a 404 — where: `frontend/src/features/cart/api.ts`
 - scope: Prettier was run on `src/` and rewrote the style of the files I had just written (arrow-function parentheses, line wrapping), so those files use the repo's `.prettierrc` — where: `frontend/src/`
 - assumption: the failure indicator is the accessible name "Cart, count unavailable" plus a decorative `!`, with no separate visible message — where: `CartBadge.tsx`
+
+## QE fix round 1 (D1) · backend-dev · 2026-12-04
+- scope: fixed at the class level (`required: true` plus `HTTPException` pass-through in `errorHandler`) rather than a per-route hook — why: one cause covers all three inputs and any future JSON route — where: `backend/src/routes/cart.ts`, `backend/src/middleware/error-handler.ts`
+- reinterpretation: 4xx `HTTPException` returns `{ error: message }` with its own status, but 415 is mapped to 400 — why: QE requires 400 for `text/plain`, and Hono emits 415 — where: `backend/src/middleware/error-handler.ts`
+- assumption: an unparseable body gets `{ error: <string> }` without `issues`, not the `Validation failed` shape — why: there is no Zod issue list to report, and the QE brief allowed it — where: `backend/src/routes/cart.test.ts`
+- scope: existing error-handler tests are untouched and still green (three tests added) — where: `backend/src/middleware/error-handler.test.ts`
+- deferred: no integration-lane case for malformed bodies, and the OpenAPI doc still declares only a 400 response with the validation or limit shape, not the plain `{ error: string }` — where: `backend/src/routes/cart.ts`

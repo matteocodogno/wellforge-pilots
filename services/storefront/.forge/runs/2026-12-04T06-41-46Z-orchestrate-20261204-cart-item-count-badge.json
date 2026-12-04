@@ -1,0 +1,63 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": "2.78.1",
+  "run_id": "2026-12-04T06-41-46Z-orchestrate-20261204-cart-item-count-badge",
+  "command": "orchestrate",
+  "feature": "20261204-cart-item-count-badge",
+  "rigor": "mvp",
+  "rigor_recorded": null,
+  "started": "2026-12-04T06:41:46Z",
+  "finished": "2026-12-04T06:56:16Z",
+  "agents": [
+    { "agent": "product-owner", "outcome": "completed", "note": "folded gate-1 decisions in; status approved, approved 2026-12-04, approved_by maintainer; 23 ACs" },
+    { "agent": "orchestrator", "outcome": "completed", "note": "tasks.md derived in main loop (mvp: architecture notes inline)" },
+    { "agent": "backend-dev", "tasks": ["T1", "T2"], "outcome": "completed", "commits": ["481e8c7", "970542c"], "worktree": null },
+    { "agent": "frontend-dev", "tasks": ["T3", "T4"], "outcome": "completed", "commits": ["aa17caf", "868f2a1"], "worktree": null, "rendered": false },
+    { "agent": "owasp-reviewer", "outcome": "PASS" },
+    { "agent": "quality-engineer", "outcome": "FAIL", "note": "QE-light round 0, run in the orchestrator main loop per maintainer instruction; D1 POST /cart/lines 500 on unusable body" },
+    { "agent": "backend-dev", "tasks": ["D1"], "outcome": "completed", "commits": ["7f22b13"], "worktree": null },
+    { "agent": "quality-engineer", "outcome": "BLOCKED", "note": "QE-light re-verification in main loop: all executable rows pass, D1 fixed; secret scan + SAST-high not executable locally (no betterleaks/gitleaks/semgrep) -> pending CI" }
+  ],
+  "drift_events": [],
+  "collision_events": [],
+  "env_faults": [
+    { "agent": "frontend-dev", "class": "database identity", "detail": "bare `docker compose up` outside mise started the primary-tree postgres (:5432, db storefront) while DATABASE_URL targets this worktree's db (:5860); pnpm db:migrate failed", "resolved_by": "orchestrator stopped the stray container, started compose via `mise exec`, migration applied" },
+    { "agent": "orchestrator", "class": "missing tool", "detail": "betterleaks/gitleaks and semgrep not installed locally; secret scan (security floor) and SAST-high cannot execute", "resolved_by": "pending CI - maintainer pushes the branch after this run" },
+    { "agent": "orchestrator", "class": "task cache", "detail": "`mise run lint` skips lint as 'sources up-to-date'", "resolved_by": "linters run directly via mise exec -- pnpm" }
+  ],
+  "verdicts": { "security": "PASS" },
+  "fix_rounds": { "used": 1, "cap": 2, "extensions": [] },
+  "security": {
+    "matched_rules": ["**/routes/**", "**/migrations/**"],
+    "dispatched": true,
+    "notes": [
+      "L1 low A04: cart row created per cookieless request, no rate limit/cleanup (deferred non-goal)",
+      "L2 low A04: up to 9999 distinct lines per cart (bounded; deferred line cap)",
+      "L3 low A05: 500 instead of 400 on unusable POST body - confirmed live by QE as D1, fixed in 7f22b13",
+      "L4 low A05/A04: cart row vanishing between lookup and mutation -> 500 (only possible once cleanup exists)",
+      "I1 info: no Cache-Control: no-store on /cart; no secure-headers middleware",
+      "I2 info: __Host- cookie prefix optional hardening",
+      "I3 info: no bodyLimit middleware"
+    ]
+  },
+  "qe": {
+    "verdict": "BLOCKED",
+    "report": "specs/20261204-cart-item-count-badge/qe-report.md",
+    "pending_ci": ["secret scan (security floor)", "SAST-high", "commit lint", "linear history", "CVE audit (confirm)"]
+  },
+  "preflight": {
+    "baseline": "green - lint + test + build @ f0685da (previous run)",
+    "commit": "green - clean tree, commit.gpgsign=false",
+    "worktree_base": "not verified - BE/FE tracks run sequentially in the main tree",
+    "app_starts": "green - worktree postgres via mise, backend :3000, vite :5199 /api proxy -> 200",
+    "browser": "green - Playwright navigate + snapshot",
+    "test_identity": "n/a - anonymous cart, no login"
+  },
+  "limitations": ["glossary terms kept in spec.md; .claude/context/glossary.md not written (maintainer: do not write under .claude/)"],
+  "result": "partial",
+  "stopped_at": "QE-light BLOCKED on CI-only rows; /wellforge:done gate not passable until CI is green",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
