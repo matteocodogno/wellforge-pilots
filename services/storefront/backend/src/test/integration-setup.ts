@@ -1,4 +1,8 @@
+import path from 'node:path'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
+import postgres from 'postgres'
 
 // Vitest globalSetup: one throwaway Postgres for the whole integration run.
 //
@@ -15,6 +19,15 @@ export async function setup() {
   // touch it, not even their own checkout's.
   process.env.DATABASE_URL = container.getConnectionUri()
   process.env.NODE_ENV = 'test'
+  // Apply the committed migrations so integration tests run against the real schema.
+  const migrationClient = postgres(container.getConnectionUri(), { max: 1 })
+  try {
+    await migrate(drizzle(migrationClient), {
+      migrationsFolder: path.resolve(import.meta.dirname, '../db/migrations'),
+    })
+  } finally {
+    await migrationClient.end()
+  }
   // Say which throwaway database this run got. When two worktrees run this lane at once,
   // these two lines are the evidence that they did not meet.
   console.log(

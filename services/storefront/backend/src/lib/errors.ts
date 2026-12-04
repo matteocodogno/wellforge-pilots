@@ -24,6 +24,14 @@ export class DuplicateError extends Data.TaggedError('DuplicateError')<{
   message: string
 }> {}
 
+export class CartLimitError extends Data.TaggedError('CartLimitError')<{
+  limit: number
+}> {
+  get message() {
+    return `Cart item limit exceeded (${this.limit})`
+  }
+}
+
 export class DatabaseError extends Data.TaggedError('DatabaseError')<{
   message: string
   cause?: unknown

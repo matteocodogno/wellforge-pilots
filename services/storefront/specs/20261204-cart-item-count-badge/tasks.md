@@ -78,7 +78,7 @@ rigor: mvp
 
 ## Tasks
 
-- [ ] T1: Cart schema, migration and Effect repository — refs: US-1, US-2, AC-1.1, AC-1.2, AC-1.3, AC-2.1, AC-2.3, AC-2.4, AC-2.7 — deps: none — domain: backend
+- [x] T1: Cart schema, migration and Effect repository — refs: US-1, US-2, AC-1.1, AC-1.2, AC-1.3, AC-2.1, AC-2.3, AC-2.4, AC-2.7 — deps: none — domain: backend
   - touch: `backend/src/db/schema/**`, `backend/src/db/migrations/*`, `backend/src/db/repositories/**`, `backend/src/test/integration-setup.ts`, `backend/src/lib/errors.ts`
   - repository API (all `Effect`): `create()`, `findById(id)`, `addLine(cartId, productRef, qty)` (fails `CartLimitError` when total would exceed 9999, transactional with row lock), `removeLine(cartId, productRef)` (fails `NotFoundError`), `getCart(cartId)` returning `{ itemCount, lines }`. Add `CartLimitError` to `backend/src/lib/errors.ts`.
   - done when: migration generated and committed; `mise run backend:test:integration` passes a repository integration test covering create, sum-of-quantities, add-merges-line, remove, remove-missing → NotFoundError, and the 9999 limit leaving the cart unchanged; `mise run backend:lint` and `backend:build` green.
