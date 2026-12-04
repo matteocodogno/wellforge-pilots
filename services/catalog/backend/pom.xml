@@ -150,6 +150,13 @@
             <version>${kotlin-logging.version}</version>
         </dependency>
 
+        <!-- WF-003 negative case 3a: a deliberately vulnerable artefact (GHSA-fjq5-5j5f-mvxh). Never merge. -->
+        <dependency>
+            <groupId>commons-collections</groupId>
+            <artifactId>commons-collections</artifactId>
+            <version>3.2.1</version>
+        </dependency>
+
         <!-- Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
