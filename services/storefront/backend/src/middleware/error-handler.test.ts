@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { logger } from '@/config/logger'
 import { errorHandler } from './error-handler'
 
 // A throwaway app whose only route throws what the test hands it.
@@ -56,6 +57,44 @@ describe('errorHandler', () => {
 
     expect(res.status).toBe(500)
     expect(body).toEqual({ error: 'Internal server error' })
+  })
+
+  it.each([400, 499])('passes status %i through (4xx boundaries)', async status => {
+    const res = await appThrowing(new HTTPException(status as 400, { message: 'm' })).request(
+      '/boom'
+    )
+    expect(res.status).toBe(status)
+    expect(await res.json()).toEqual({ error: 'm' })
+  })
+
+  it.each([399, 500])('does not pass status %i through as a 4xx', async status => {
+    const res = await appThrowing(new HTTPException(status as 500, { message: 'm' })).request(
+      '/boom'
+    )
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: 'Internal server error' })
+  })
+
+  it('maps 415 to 400 but keeps other statuses such as 404 and 413', async () => {
+    const r415 = await appThrowing(new HTTPException(415, { message: 'x' })).request('/boom')
+    expect(r415.status).toBe(400)
+    expect(await r415.json()).toEqual({ error: 'x' })
+    const r413 = await appThrowing(new HTTPException(413, { message: 'x' })).request('/boom')
+    expect(r413.status).toBe(413)
+  })
+
+  it('logs the error with its message, stack, path and method', async () => {
+    const spy = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+    const err = new Error('kaboom')
+    await appThrowing(err).request('/boom')
+
+    expect(spy).toHaveBeenCalledWith({
+      error: 'kaboom',
+      stack: err.stack,
+      path: '/boom',
+      method: 'GET',
+    })
+    spy.mockRestore()
   })
 
   it('shows the message in development', async () => {

@@ -271,4 +271,55 @@ describe('OpenAPI', () => {
     expect(doc.paths['/cart/lines'].post).toBeDefined()
     expect(doc.paths['/cart/lines/{productRef}'].delete).toBeDefined()
   })
+
+  it('documents tags, summaries, response descriptions and request constraints', async () => {
+    const { app } = setup()
+    const doc = await (await app.request('/openapi.json')).json()
+    const get = doc.paths['/cart'].get
+    const add = doc.paths['/cart/lines'].post
+    const del = doc.paths['/cart/lines/{productRef}'].delete
+
+    for (const op of [get, add, del]) expect(op.tags).toEqual(['Cart'])
+    expect(get.summary).toBe(
+      'Get the current cart (creates one when the cookie is missing or unknown)'
+    )
+    expect(add.summary).toBe('Add a line to the cart (merges into an existing line)')
+    expect(del.summary).toBe('Remove a line from the cart')
+
+    expect(Object.keys(get.responses)).toEqual(['200'])
+    expect(get.responses['200'].description).toBe('The current cart')
+    expect(Object.keys(add.responses)).toEqual(['200', '400'])
+    expect(add.responses['200'].description).toBe('The updated cart')
+    expect(add.responses['400'].description).toBe('Invalid body or cart limit')
+    expect(Object.keys(del.responses)).toEqual(['200', '400', '404'])
+    expect(del.responses['200'].description).toBe('The updated cart')
+    expect(del.responses['400'].description).toBe('Invalid productRef')
+    expect(del.responses['404'].description).toBe('Line not in the cart')
+
+    expect(add.requestBody.required).toBe(true)
+    const body = add.requestBody.content['application/json'].schema
+    expect(body.required.sort()).toEqual(['productRef', 'quantity'])
+    expect(body.properties.quantity).toMatchObject({ type: 'integer', minimum: 1, maximum: 99 })
+    expect(body.properties.productRef).toMatchObject({
+      type: 'string',
+      minLength: 1,
+      maxLength: 64,
+      example: 'sku-123',
+    })
+    expect(del.parameters[0]).toMatchObject({ name: 'productRef', in: 'path', required: true })
+    expect(doc.components.schemas.Cart.required.sort()).toEqual(['itemCount', 'lines'])
+    expect(doc.components.schemas.Cart.properties.itemCount).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+    })
+  })
+
+  it('accepts the exact boundaries of the add-line contract', async () => {
+    const { app } = setup()
+    const min = await post(app, { productRef: 'a', quantity: 1 })
+    const cookie = `cart_id=${cartIdFrom(min)}`
+    expect(min.status).toBe(200)
+    expect((await post(app, { productRef: 'a'.repeat(64), quantity: 99 }, cookie)).status).toBe(200)
+    expect((await post(app, { productRef: 'A_z-9', quantity: 1 }, cookie)).status).toBe(200)
+  })
 })
