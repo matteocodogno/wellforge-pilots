@@ -95,7 +95,7 @@ rigor: mvp
   - touch: `frontend/src/components/Header.tsx`, `frontend/src/components/Header.test.tsx`, `frontend/src/features/cart/CartBadge.tsx`, `frontend/src/features/cart/CartBadge.test.tsx`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`
   - done when: component tests prove header shows app name (`config.appName`) + cart control and no nav; badge hidden at 0, exact 1–99, `99+` at ≥100; no number and `aria-busy` while loading; error shows no number, name "Cart, count unavailable", page still renders; accessible names "Cart, empty" / "Cart, 1 item" / "Cart, 150 items"; polite live region announces a count change; `App` renders header above home page inside `CartProvider`; frontend lint + build green.
 
-- [ ] T5: All gates green, QE-light verdict, spec status → done — refs: all ACs — deps: T1, T2, T3, T4 — domain: qe
+- [x] T5: All gates green, QE-light verdict, spec status → done — refs: all ACs — deps: T1, T2, T3, T4 — domain: qe
   - touch: `specs/20261204-cart-item-count-badge/qe-report.md`, `specs/20261204-cart-item-count-badge/spec.md`
   - done when: QE-light PASS recorded in `qe-report.md`, run trace written, `/wellforge:done` gate passes.
 

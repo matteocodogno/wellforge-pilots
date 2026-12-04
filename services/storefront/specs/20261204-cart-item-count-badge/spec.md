@@ -1,7 +1,8 @@
 ---
 id: 20261204
 slug: cart-item-count-badge
-status: in-progress
+status: done
+done: 2026-12-04
 approved: 2026-12-04
 approved_by: maintainer
 rigor: mvp

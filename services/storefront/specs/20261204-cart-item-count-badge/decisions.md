@@ -27,3 +27,10 @@ It is drift: amend the spec/plan and re-sync tasks — do not quietly edit the c
 - assumption: an unparseable body gets `{ error: <string> }` without `issues`, not the `Validation failed` shape — why: there is no Zod issue list to report, and the QE brief allowed it — where: `backend/src/routes/cart.test.ts`
 - scope: existing error-handler tests are untouched and still green (three tests added) — where: `backend/src/middleware/error-handler.test.ts`
 - deferred: no integration-lane case for malformed bodies, and the OpenAPI doc still declares only a 400 response with the validation or limit shape, not the plain `{ error: string }` — where: `backend/src/routes/cart.ts`
+
+## QE fix round 2 (CI mutation) · backend-dev · 2026-12-04
+- assumption: added devDependency `@electric-sql/pglite` ^0.6.1 — the only way to run the real Drizzle repository and migrations in the no-DB, no-Docker lane; a hand-rolled fake of the Drizzle chain would only assert SQL-builder structure — where: `backend/package.json`, `cart-repository.test.ts`
+- scope: `pnpm add` re-sorted the keys in `package.json` dependencies; kept rather than hand-reverted — where: `backend/package.json`
+- assumption: the PGlite drizzle instance is cast to `Database` in the test, because the repository is typed to the postgres-js driver — where: `cart-repository.test.ts`
+- scope: no concurrency test in the default lane (single connection); the integration test keeps that — where: `cart-repository.test.ts`
+- scope: the remaining 12 survivors were not targeted — where: QE round 2

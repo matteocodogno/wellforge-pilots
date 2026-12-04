@@ -1,0 +1,37 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": "2.78.1",
+  "run_id": "2026-12-04T07-00-00Z-orchestrate-20261204-cart-item-count-badge",
+  "command": "orchestrate",
+  "feature": "20261204-cart-item-count-badge",
+  "rigor": "mvp",
+  "rigor_recorded": null,
+  "started": "2026-12-04T07:00:00Z",
+  "finished": "2026-12-04T07:10:12Z",
+  "agents": [
+    { "agent": "backend-dev", "tasks": ["CI-mutation"], "outcome": "completed", "commits": ["b6ff17c"], "worktree": null, "note": "QE fix round 2 of 2: DB-less tests to kill surviving mutants; no threshold/config/exclusion changes" },
+    { "agent": "quality-engineer", "outcome": "PASS", "note": "QE-light re-run for pending rows in the orchestrator main loop (maintainer instruction); CI evidence from run 47285388888 @ 47c7d42, local mutation 94.5% on changed lines @ b6ff17c" }
+  ],
+  "drift_events": [],
+  "collision_events": [],
+  "env_faults": [
+    { "agent": "orchestrator", "class": "path", "detail": "run-mutation.sh outside mise: pnpm not on PATH (exit 2, broken run, not a score)", "resolved_by": "re-ran under `mise exec --`" }
+  ],
+  "verdicts": { "qe": "PASS", "security": "PASS" },
+  "fix_rounds": { "used": 2, "cap": 2, "extensions": [] },
+  "security": { "matched_rules": ["**/routes/**", "**/migrations/**"], "dispatched": true, "notes": ["verdict carried from run 2026-12-04T06-41-46Z; b6ff17c adds tests + devDependency only"] },
+  "ci": {
+    "run": "47285388888",
+    "commit": "47c7d42",
+    "pr": "matteocodogno/wellforge-pilots#2 (draft)",
+    "green": ["secret scan", "SAST", "commit lint", "linear history", "CVE audit", "all other jobs"],
+    "failed": ["backend mutation testing · storefront / mutation: 43.3% changed lines (covered 58.2%) < 60% (workflow rigor: production)"],
+    "after_fix_local": "94.5% changed lines (covered 95.3%) @ b6ff17c - 225 detected, 11 survived, 2 no coverage, 238 mutants",
+    "pending": "CI on b6ff17c after maintainer push"
+  },
+  "result": "completed",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}

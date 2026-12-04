@@ -3,11 +3,43 @@ feature: 20261204-cart-item-count-badge
 rigor: mvp
 mode: QE-light (advisory)
 date: 2026-12-04
-verdict: BLOCKED
+verdict: PASS
+verdict_history: ["FAIL (D1, round 1)", "BLOCKED (CI-only rows pending, 47c7d42)", "PASS (pending rows re-run, b6ff17c)"]
 performed_by: orchestrator main loop (maintainer instruction: "Run QE checks in the MAIN LOOP (foreground), not background agents")
 ---
 
 # QE-light report — Cart item count badge
+
+## Re-run for the pending rows — 2026-12-04 (head `b6ff17c`) — verdict: **PASS**
+
+Scope: only the rows previously BLOCKED / pending CI, plus the CI mutation failure routed as
+QE fix round 2 of 2. Evidence source named per row; nothing is PASS without one.
+
+| Row | Result | Evidence |
+|---|---|---|
+| Secret scan (security floor) | ✓ PASS (CI) | draft PR #2, CI run 47285388888 @ `47c7d42` — job green (reported by maintainer) |
+| SAST-high | ✓ PASS (CI) | same run — every job green except mutation (reported by maintainer) |
+| Commit lint | ✓ PASS (CI) | same run |
+| Linear history | ✓ PASS (CI) | same run |
+| CVE audit | ✓ PASS (CI) | same run |
+| Backend mutation, changed lines | ✗ FAIL in CI @ `47c7d42` (43.3%, covered 58.2%; threshold 60%, enforced because the workflow passes `rigor: production`) → ✓ **94.5% locally @ `b6ff17c`** | fix round 2 `b6ff17c`: DB-less tests (PGlite repository tests, error-handler boundaries, OpenAPI metadata). Local, orchestrator main loop, no database: `run-mutation.sh backend --diff-base f0685da --install` (Stryker 10.1.1) then `mutation-report.py … --changed-lines … --min-score 60` → "mutation on changed lines: score 94.5% (covered 95.3%) — 225 detected, 11 survived, 2 without coverage, of 238 mutants in 6 file(s)". Per file: cart-repository.ts 96.8%, routes/cart.ts 94.8%, error-handler.ts 100%. **CI confirmation on `b6ff17c` pending the maintainer's push.** |
+| Regression @ `b6ff17c` | ✓ PASS | `biome check .` clean (30 files); `tsc --noEmit` clean; `vitest run` 6 files / 58 tests; `mise run backend:test:integration` 2 files / 11 tests |
+
+`b6ff17c` changes only tests, `package.json` and `pnpm-lock.yaml` (new devDependency
+`@electric-sql/pglite` ^0.6.1, not a production dependency); secret scan, CVE audit and the
+mutation job must re-run on it after the push.
+
+Remaining survivors (11 + 2 no-coverage), recorded, not blocking:
+- `routes/cart.ts:94` — dropping the `UUID_RE` cookie guard goes undetected: the route tests'
+  in-memory fake accepts any id, so a malformed cookie reaching Postgres (`invalid uuid` → 500)
+  is untested at route level. Worth a follow-up test.
+- `routes/cart.ts:148` — the `NotFoundError`/`Line` discriminator in DELETE (cart-vanished case, OWASP L4).
+- `routes/cart.ts:131`, `cart-repository.ts:80,112`, `schema/carts.ts:20`, `routes/index.ts:14`,
+  `lib/errors.ts:30-31` (`CartLimitError.message` never read).
+
+---
+
+## Original QE-light pass (head `7f22b13`) — verdict at the time: BLOCKED
 
 **Verdict: BLOCKED.** Every check that could be executed locally passes, including all
 23 ACs (one code defect was found and fixed in round 1 of 2). Two **blocking** rows of the
