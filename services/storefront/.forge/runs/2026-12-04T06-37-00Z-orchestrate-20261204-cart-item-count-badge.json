@@ -1,0 +1,34 @@
+{
+  "schema": "wellforge-run/v3",
+  "plugin_version": "2.78.1",
+  "run_id": "2026-12-04T06-37-00Z-orchestrate-20261204-cart-item-count-badge",
+  "command": "orchestrate",
+  "feature": "20261204-cart-item-count-badge",
+  "rigor": "mvp",
+  "rigor_recorded": null,
+  "started": "2026-12-04T06:37:00Z",
+  "finished": "2026-12-04T06:39:30Z",
+  "agents": [
+    { "agent": "product-owner", "outcome": "completed", "artifact": "specs/20261204-cart-item-count-badge/spec.md" }
+  ],
+  "drift_events": [],
+  "collision_events": [],
+  "env_faults": [],
+  "verdicts": {},
+  "fix_rounds": { "used": 0, "cap": 2, "extensions": [] },
+  "security": { "matched_rules": [], "dispatched": false, "notes": ["not reached: run stopped at the spec-approval gate"] },
+  "preflight": {
+    "baseline": "green — mise run lint + test + build @ f0685da",
+    "commit": "green — clean tree, commit.gpgsign=false",
+    "worktree_base": "n/a — no batch dispatched",
+    "app_starts": "deferred — before first dev agent",
+    "browser": "deferred — before first dev agent",
+    "test_identity": "n/a — no login (anonymous cart)"
+  },
+  "result": "partial",
+  "stopped_at": "human gate: spec approval (status: draft)",
+  "tokens": null,
+  "cost_usd": null,
+  "terse": false,
+  "control_run_id": null
+}
