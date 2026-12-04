@@ -17,3 +17,5 @@ repository's GitHub Actions (`.github/workflows/quality-<slug>.yml`), releases w
 | `services/notes` | adopted | a small Node/TypeScript API written by hand, then `/wellforge:adopt` |
 
 Work on one project at a time: open Claude Code in its directory.
+
+WF-003 negative case 5 (commit-lint). Throwaway; never merged.
