@@ -5,6 +5,7 @@ import { createRouter } from '@/routes'
 
 export const createApp = () => {
   const app = new OpenAPIHono()
+  debugger
 
   // Global middleware
   app.use('*', requestLogger)
