@@ -1,7 +1,9 @@
 ---
 id: 20261204
 slug: cart-item-count-badge
-status: draft
+status: in-progress
+approved: 2026-12-04
+approved_by: maintainer
 rigor: mvp
 created: 2026-12-04
 ---
@@ -22,6 +24,29 @@ to introduce the smallest cart the badge can be backed by, and a header to host 
 - Caller's wording: the badge is "backed by the API" (the count comes from the backend, not
   from frontend-only state).
 - Project conventions from `AGENTS.md` apply (recorded, not elaborated here).
+- Maintainer decision 8 (below): the frontend reaches the API through `/api` via the Vite dev
+  proxy. Recorded verbatim for the plan and in `tasks.md`.
+
+## Glossary (terms used in this spec)
+- **Cart**: the anonymous, server-held collection of lines belonging to one shopper's browser.
+- **Line**: one opaque product reference with an integer quantity inside a cart.
+- **Item count**: the sum of the quantities of all lines in a cart.
+- **Cart id**: the opaque, unguessable, server-issued identifier of a cart.
+- **Badge**: the numeric indicator on the header's cart control.
+
+## Decisions
+Human gate, approved by the maintainer on 2026-12-04 with all recommendations accepted.
+
+1. **Cart identity.** The server issues a random, opaque, unguessable cart id, carried in an
+   `HttpOnly`, `SameSite=Lax` cookie. An unknown or invalid id yields a new empty cart.
+2. **Item count** is the total quantity (sum of line quantities).
+3. **Empty cart:** the number is hidden; the cart icon/control stays.
+4. **Sync:** same tab only, driven by the app's own mutations.
+5. **No add/remove buttons.** Deliverables are the API and a frontend mutation hook.
+6. **Limits:** quantity above 99 in one request, or a resulting cart total above 9999, is a 400.
+7. **Header:** minimal, with the app name and the cart icon/control only (no navigation).
+8. **Origin:** the frontend reaches the API via `/api` through the Vite dev proxy (same
+   origin, no credentialed CORS).
 
 ## User stories
 
@@ -30,13 +55,14 @@ As a shopper, I want the storefront to remember my cart without my signing in, s
 badge reflects my own cart.
 
 **Acceptance criteria:**
-- AC-1.1: Given a client with no cart identity, when it first requests its cart, then the
-  API creates an empty cart, returns an identifier for it, and the response reports a count of 0.
-- AC-1.2: Given a client holding a valid cart identifier, when it requests its cart, then it
-  receives that same cart and not a new one.
-- AC-1.3: Given a client presenting an unknown or malformed cart identifier, when it requests
-  its cart, then the API responds with a 4xx error (or a new empty cart per the answer to
-  open question 1) and never returns another shopper's cart.
+- AC-1.1: Given a client with no cart cookie, when it first requests its cart, then the API
+  creates an empty cart, sets a random opaque cart id in an `HttpOnly`, `SameSite=Lax` cookie,
+  and the response reports a count of 0.
+- AC-1.2: Given a client holding a valid cart id, when it requests its cart, then it receives
+  that same cart and not a new one.
+- AC-1.3: Given a client presenting an unknown or malformed cart id, when it requests its cart,
+  then the API creates a new empty cart, replaces the cookie with the new id, responds with
+  count 0, and never returns another shopper's cart.
 - AC-1.4: Given a shopper who reloads the page in the same browser, when the header loads,
   then the badge shows the count of the same cart as before the reload.
 
@@ -49,24 +75,26 @@ server's truth.
   reported item count is 5 (sum of quantities, not number of lines).
 - AC-2.2: Given an empty cart, when the cart is requested, then the item count is 0.
 - AC-2.3: Given a valid request to add a line (opaque product reference and integer quantity
-  >= 1), when it succeeds, then the item count increases by that quantity; adding a reference
-  already in the cart increases that line's quantity rather than creating a second line.
+  from 1 to 99), when it succeeds, then the item count increases by that quantity; adding a
+  reference already in the cart increases that line's quantity rather than creating a second line.
 - AC-2.4: Given a cart containing a line, when a request removes that line, then the item
   count decreases by that line's quantity; removing a line not in the cart is a 404.
 - AC-2.5: Given an add request with quantity 0, negative, non-integer, or missing, when it is
   sent, then the API responds `400 { error: "Validation failed", issues }` and the cart is
   unchanged.
 - AC-2.6: The new endpoints appear in `/openapi.json` with their request and response schemas.
+- AC-2.7: Given an add request with quantity above 99, or one that would make the cart's item
+  count exceed 9999, when it is sent, then the API responds with a 400 and the cart is unchanged.
 
 ### US-3: Badge in the header
 As a shopper, I want a badge in the storefront header showing how many items are in my cart,
 so that I see my cart size on every page.
 
 **Acceptance criteria:**
-- AC-3.1: Given any page of the storefront, when it renders, then a header containing the
-  cart badge is present.
-- AC-3.2: Given a cart with count 0, when the badge renders, then the numeric badge is not
-  shown (recommended; see open question 3) while the cart control remains in the header.
+- AC-3.1: Given any page of the storefront, when it renders, then a minimal header containing
+  the app name and the cart control with its badge is present, with no navigation.
+- AC-3.2: Given a cart with count 0, when the badge renders, then no number is shown while the
+  cart control remains in the header.
 - AC-3.3: Given a cart with count between 1 and 99, when the badge renders, then it shows that
   exact number.
 - AC-3.4: Given a cart with count 100 or more, when the badge renders, then it shows `99+`.
@@ -102,36 +130,17 @@ stale number.
   stored; no product table is introduced.
 - User-facing add/remove-to-cart buttons or a cart page/drawer: no products exist to attach them
   to. The deliverable is the API plus a frontend mutation hook (exercised by tests) that
-  future product UI will call.
+  future product UI will call (decision 5).
 - Accounts, login, and merging an anonymous cart into a user cart.
-- Cross-tab and cross-device sync, polling, websockets: sync is within one tab through the
-  app's own mutations (recommended; see open question 4). Another tab shows the new count on
-  its next load.
+- Cross-tab and cross-device sync, refetch on window focus, polling, websockets: sync is within
+  one tab through the app's own mutations (decision 4). Another tab shows the new count on its
+  next load.
+- Navigation or any header content beyond the app name and cart control (decision 7).
+- Credentialed CORS or a separate-origin API configuration (decision 8).
 - Cart expiry, cleanup, abandoned-cart handling, quantity update (set to n) endpoint.
+- Cap on the number of distinct lines (only the quantity limits of decision 6 apply).
 - Rate limiting and abuse protection of cart creation (deferred edge case).
 - Localisation of the badge text beyond the English strings above.
 
 ## Open questions
-- [ ] 1. How is "the current cart" identified without auth? Recommended: server-issued opaque
-  cart id stored in an `HttpOnly`, `SameSite=Lax` cookie set by the API; an unknown or
-  malformed id gets a fresh empty cart rather than an error (this would soften AC-1.3 to "new
-  empty cart"). Alternative: id in `localStorage` sent as a header (simpler cross-origin with
-  the Vite dev server on another port, but readable by scripts). — owner: human + architect
-- [ ] 2. What counts as "number of items"? Recommended: sum of quantities (AC-2.1), the usual
-  badge meaning. Alternative: number of distinct lines. — owner: human
-- [ ] 3. Zero items: hide the number or show "0"? Recommended: hide the number, keep the cart
-  icon/control (AC-3.2). — owner: human
-- [ ] 4. Meaning of "kept in sync": Recommended: same tab, driven by the app's own add/remove
-  mutations (US-4); cross-tab and cross-device are out. Alternative: also refetch on window
-  focus. — owner: human
-- [ ] 5. Is add/remove UI in scope? Recommended: no, API plus mutation hook only, because no
-  product exists to add (non-goals). If the human wants a visible way to try it, a small
-  follow-up spec with the catalog is better than stubbing buttons here. — owner: human
-- [ ] 6. Cap on cart size (max quantity per line, max lines) so the count cannot overflow?
-  Recommended: reject quantity above 99 per request and total count above 9999 with a 400;
-  deferred if not wanted at mvp. — owner: human
-- [ ] 7. The header is new (the app has none): is a minimal header with the app name and the
-  cart control acceptable, with no navigation? Recommended: yes. — owner: human
-- [ ] 8. Cookie vs. cross-origin: the frontend and API run on different origins in dev
-  (`config.apiBaseUrl` in `frontend/src/features/home/HomePage.tsx:8`); whether credentialed
-  CORS is acceptable is unverified and belongs to the plan. — owner: architect
+None. All eight questions were answered at the human gate (see Decisions).
