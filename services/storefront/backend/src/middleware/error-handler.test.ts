@@ -68,6 +68,9 @@ describe('errorHandler', () => {
   })
 
   it.each([399, 500])('does not pass status %i through as a 4xx', async status => {
+    // CI exports backend/.env.example (NODE_ENV=development), which adds `message`; pin the
+    // environment so the assertion is about the status mapping, not about the shell.
+    process.env.NODE_ENV = 'production'
     const res = await appThrowing(new HTTPException(status as 500, { message: 'm' })).request(
       '/boom'
     )
