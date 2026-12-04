@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { errorHandler } from './error-handler'
@@ -17,6 +18,25 @@ describe('errorHandler', () => {
   const nodeEnv = process.env.NODE_ENV
   afterEach(() => {
     process.env.NODE_ENV = nodeEnv
+  })
+
+  it('passes a 4xx HTTPException through with its status and message', async () => {
+    const res = await appThrowing(new HTTPException(404, { message: 'nope' })).request('/boom')
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ error: 'nope' })
+  })
+
+  it('reports an unsupported media type as 400', async () => {
+    const res = await appThrowing(new HTTPException(415, { message: 'Unsupported' })).request(
+      '/boom'
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('keeps a 5xx HTTPException as a generic 500', async () => {
+    const res = await appThrowing(new HTTPException(503, { message: 'secret' })).request('/boom')
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toBe('Internal server error')
   })
 
   it('turns a validation failure into 400 with its issues', async () => {

@@ -201,6 +201,34 @@ describe('POST /cart/lines', () => {
   })
 })
 
+describe('POST /cart/lines with an unusable body (AC-2.5)', () => {
+  const cases: [string, RequestInit][] = [
+    ['no body at all', { method: 'POST', headers: { 'content-type': 'application/json' } }],
+    ['no body and no content-type', { method: 'POST' }],
+    [
+      'malformed JSON',
+      { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{bad json' },
+    ],
+    [
+      'a text/plain body',
+      { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'quantity=1' },
+    ],
+  ]
+
+  for (const [name, init] of cases) {
+    it(`answers 400 and creates no cart for ${name}`, async () => {
+      const { app, repo } = setup()
+      const res = await app.request('/cart/lines', init)
+
+      expect(res.status).toBe(400)
+      const body = (await res.json()) as { error: string }
+      expect(typeof body.error).toBe('string')
+      expect(repo.carts.size).toBe(0)
+      expect(res.headers.get('set-cookie')).toBeNull()
+    })
+  }
+})
+
 describe('DELETE /cart/lines/{productRef}', () => {
   it('removes the line and lowers the count (AC-2.4)', async () => {
     const { app } = setup()

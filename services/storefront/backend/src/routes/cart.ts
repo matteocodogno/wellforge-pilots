@@ -52,6 +52,9 @@ const addLineRoute = createRoute({
   summary: 'Add a line to the cart (merges into an existing line)',
   request: {
     body: {
+      // required: without it @hono/zod-openapi skips the json validator entirely (no body or
+      // no content-type then reaches the handler unvalidated). AC-2.5.
+      required: true,
       content: {
         'application/json': {
           schema: z.object({
