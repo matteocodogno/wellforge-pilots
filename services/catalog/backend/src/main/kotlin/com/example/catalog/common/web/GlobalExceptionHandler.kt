@@ -6,6 +6,7 @@ import com.example.catalog.common.model.NotFoundException
 import com.example.catalog.common.model.UnexpectedException
 import com.example.catalog.common.model.ValidationException
 import io.github.oshai.kotlinlogging.KotlinLogging
+import java.util.*
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
